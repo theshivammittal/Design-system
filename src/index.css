@@ -1,0 +1,156 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --shell-bg: #f6f6f7;
+    --shell-surface: #ffffff;
+    --shell-surface-raised: #ffffff;
+    --shell-surface-subtle: #f1f1f3;
+    --shell-border: #e4e4e7;
+    --shell-border-strong: #d4d4d8;
+    --shell-text: #111113;
+    --shell-text-secondary: #52525b;
+    --shell-text-muted: #71717a;
+    --shell-sidebar-bg: #141416;
+    --shell-sidebar-border: #27272a;
+    --shell-sidebar-text: #a1a1aa;
+    --shell-sidebar-text-active: #ffffff;
+    --shell-sidebar-hover: #202024;
+    --shell-accent: #111113;
+    --shell-accent-fg: #ffffff;
+    --shell-focus: #18181b;
+    color-scheme: light;
+  }
+
+  .dark {
+    --shell-bg: #0f0f11;
+    --shell-surface: #18181b;
+    --shell-surface-raised: #1f1f23;
+    --shell-surface-subtle: #222226;
+    --shell-border: #27272a;
+    --shell-border-strong: #3f3f46;
+    --shell-text: #f4f4f5;
+    --shell-text-secondary: #b4b4bc;
+    --shell-text-muted: #8b8b96;
+    --shell-sidebar-bg: #101012;
+    --shell-sidebar-border: #232327;
+    --shell-sidebar-text: #9a9aa4;
+    --shell-sidebar-text-active: #ffffff;
+    --shell-sidebar-hover: #1d1d21;
+    --shell-accent: #f4f4f5;
+    --shell-accent-fg: #111113;
+    --shell-focus: #e4e4e7;
+    color-scheme: dark;
+  }
+
+  html, body {
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background-color: var(--shell-bg);
+    color: var(--shell-text);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  .font-mono-tabular {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  button, input, select, textarea {
+    font-family: inherit;
+  }
+}
+
+.material-symbols-rounded {
+  font-family: 'Material Symbols Rounded';
+  font-weight: normal;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-feature-settings: 'liga';
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Hide scrollbars cleanly where desired (e.g. sidebar) */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Accessible focus ring for shell chrome */
+.shell-focus:focus-visible {
+  outline: 2px solid var(--shell-focus);
+  outline-offset: 2px;
+}
+
+/* Preview canvas subtle architectural grid */
+.preview-canvas-grid {
+  background-image: radial-gradient(color-mix(in srgb, var(--shell-text) 8%, transparent) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+/* Specimen transitions respecting reduced motion */
+.ds-specimen {
+  font-family: var(--ds-font-body, 'DM Sans', sans-serif);
+  color: var(--ds-text-primary, #111113);
+}
+.ds-specimen h1, .ds-specimen h2, .ds-specimen h3, .ds-specimen h4, .ds-heading {
+  font-family: var(--ds-font-heading, var(--ds-font-body, 'DM Sans', sans-serif));
+}
+
+.ds-control-focus:focus-visible {
+  outline: 2px solid var(--ds-focus-ring, #2563eb);
+  outline-offset: 2px;
+}
+
+/* Range input thumb styling scoped to specimens */
+.ds-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  outline: none;
+}
+.ds-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: var(--ds-bg-surface, #ffffff);
+  border: 2px solid var(--ds-action-primary, #2563eb);
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+}
+.ds-range:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ds-focus-ring, #2563eb) 28%, transparent);
+}
+.ds-range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: var(--ds-bg-surface, #ffffff);
+  border: 2px solid var(--ds-action-primary, #2563eb);
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

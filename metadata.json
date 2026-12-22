@@ -1,0 +1,6 @@
+{
+  "name": "Universal Smart Design System",
+  "description": "A platform-aware design system generator with OKLCH color engineering, deterministic component scoping, interactive component workbench, accessibility audits, versioning, and token exports.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
