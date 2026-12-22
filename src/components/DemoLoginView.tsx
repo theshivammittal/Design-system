@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowRight, Moon, Sun } from 'lucide-react';
+import { AppIcon } from './ui/AppIcon';
 
 interface DemoLoginViewProps {
   shellTheme: 'light' | 'dark';
@@ -32,7 +32,7 @@ export const DemoLoginView: React.FC<DemoLoginViewProps> = ({
           aria-label={`Switch to ${shellTheme === 'light' ? 'dark' : 'light'} mode`}
           className="shell-focus inline-flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-md border border-[var(--shell-border)] text-[var(--shell-text-secondary)] hover:text-[var(--shell-text)] hover:bg-[var(--shell-surface-subtle)] transition-colors whitespace-nowrap shrink-0"
         >
-          {shellTheme === 'light' ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
+          <AppIcon name={shellTheme === 'light' ? 'dark_mode' : 'light_mode'} size={16} />
           {shellTheme === 'light' ? 'Dark' : 'Light'}
         </button>
       </header>
@@ -83,7 +83,7 @@ export const DemoLoginView: React.FC<DemoLoginViewProps> = ({
               className="shell-focus w-full h-11 mt-2 inline-flex items-center justify-center gap-2 text-sm font-medium rounded-md bg-[var(--shell-accent)] text-[var(--shell-accent-fg)] hover:opacity-90 transition-opacity"
             >
               Log in to demo workspace
-              <ArrowRight className="w-4 h-4" />
+              <AppIcon name="arrow_forward" size={16} />
             </button>
           </form>
 

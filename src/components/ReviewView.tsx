@@ -1,13 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import {
-  Check,
-  CheckCircle2,
-  Copy,
-  MessageSquare,
-  RotateCcw,
-} from 'lucide-react';
 import { tokenBundleToCssVars } from '../engine/colorEngine';
 import type { Project, ReviewComment, TokenBundle } from '../types/system';
+import { AppIcon } from './ui/AppIcon';
 
 type ReviewStatus = NonNullable<Project['reviewStatus']>;
 
@@ -89,7 +83,7 @@ export const ReviewView: React.FC<{
           onClick={handleCopySummary}
           className="shell-focus h-9 px-3.5 inline-flex items-center gap-1.5 text-xs font-medium rounded-md border border-[var(--shell-border-strong)] bg-[var(--shell-surface)] hover:bg-[var(--shell-surface-subtle)] shrink-0"
         >
-          {copiedSummary ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+          <AppIcon name={copiedSummary ? 'check' : 'content_copy'} size={16} />
           {copiedSummary ? 'Copied summary' : 'Copy summary'}
         </button>
       </div>
@@ -224,7 +218,7 @@ export const ReviewView: React.FC<{
                 border: `1px solid ${tokens.semantic.light['color/status/success/border']}`,
               }}
             >
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <AppIcon name="check_circle" size={16} className="shrink-0" />
               <span>WCAG 2.2 AA contrast pass rate: {tokens.meta.passRate}%</span>
             </div>
           </div>
@@ -234,7 +228,7 @@ export const ReviewView: React.FC<{
         <section className="lg:col-span-7 rounded-xl border border-[var(--shell-border)] bg-[var(--shell-surface)] p-5 space-y-5">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-sm font-semibold flex items-center gap-2">
-              <MessageSquare className="w-4 h-4 text-[var(--shell-text-muted)]" />
+              <AppIcon name="chat_bubble" size={16} className="text-[var(--shell-text-muted)]" />
               Review notes ({comments.length})
             </h2>
             <label className="inline-flex items-center gap-2 text-xs text-[var(--shell-text-secondary)] cursor-pointer">
@@ -330,7 +324,7 @@ export const ReviewView: React.FC<{
                     onClick={() => onToggleResolve(c.id)}
                     className="shell-focus self-start h-7 px-2.5 inline-flex items-center gap-1 text-[11px] font-medium rounded border border-[var(--shell-border-strong)] hover:bg-[var(--shell-surface-subtle)] shrink-0"
                   >
-                    {c.resolved ? <RotateCcw className="w-3 h-3" /> : <Check className="w-3 h-3" />}
+                    <AppIcon name={c.resolved ? 'restart_alt' : 'check'} size={16} />
                     {c.resolved ? 'Reopen' : 'Resolve'}
                   </button>
                 </article>

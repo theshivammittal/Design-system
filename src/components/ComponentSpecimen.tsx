@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { SCALE_STEPS } from '../engine/colorEngine';
 import { MATERIAL_ICON_CATALOG } from '../engine/registry';
 import { ExtendedSpecimen } from './ExtendedSpecimens';
+import { AppIcon } from './ui/AppIcon';
 import type {
   BrandConfig,
   ComponentDefinition,
@@ -105,18 +106,21 @@ export const ComponentSpecimen: React.FC<SpecimenProps> = ({
           <span className="font-medium capitalize">{name}</span>
           {locked && <span style={{ color: 'var(--ds-text-muted)' }}>Locked at {locked}</span>}
         </div>
-        <div className="grid grid-cols-6 sm:grid-cols-11 gap-1">
+        <div
+          className="grid gap-2.5"
+          style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(78px, 1fr))' }}
+        >
           {SCALE_STEPS.map((st) => (
-            <div key={st}>
+            <div key={st} className="min-w-0">
               <div
-                className="h-10 rounded"
-                style={{ backgroundColor: scale[st], border: '1px solid rgba(128,128,128,0.18)' }}
+                className="h-11 rounded-md"
+                style={{ backgroundColor: scale[st], border: '1px solid rgba(128,128,128,0.2)' }}
                 title={`${name}-${st}: ${scale[st]}`}
               />
               {showRamp && (
-                <div className="mt-1 text-[10px] font-mono-tabular leading-tight">
-                  <div className="font-medium">{st}{locked === st ? '*' : ''}</div>
-                  <div style={{ color: 'var(--ds-text-muted)' }}>{scale[st]}</div>
+                <div className="mt-1.5 text-[10px] font-mono-tabular leading-tight">
+                  <div className="font-semibold">{st}{locked === st ? '*' : ''}</div>
+                  <div className="uppercase truncate" style={{ color: 'var(--ds-text-muted)' }}>{scale[st]}</div>
                 </div>
               )}
             </div>
@@ -271,13 +275,7 @@ export const ComponentSpecimen: React.FC<SpecimenProps> = ({
               className="p-2.5 rounded-md flex flex-col items-center justify-center gap-1.5 text-center"
               style={{ border: '1px solid var(--ds-border-subtle)', backgroundColor: 'var(--ds-bg-surface)' }}
             >
-              <span
-                className="material-symbols-rounded text-xl"
-                style={{ fontVariationSettings: `'FILL' ${filled ? 1 : 0}, 'wght' ${weight}` }}
-                aria-hidden="true"
-              >
-                {name}
-              </span>
+              <AppIcon name={name} size={20} weight={weight >= 600 ? 600 : weight <= 300 ? 300 : 400} filled={filled} />
               <span className="text-[10px] truncate w-full" style={{ color: 'var(--ds-text-muted)' }}>
                 {name}
               </span>
@@ -369,7 +367,7 @@ export const ComponentSpecimen: React.FC<SpecimenProps> = ({
           <span className="w-3.5 h-3.5 rounded-full border-2 border-current border-t-transparent animate-spin" aria-hidden="true" />
         )}
         {propsState.leadingIcon === true && state !== 'loading' && (
-          <span className="material-symbols-rounded text-[18px]" aria-hidden="true">arrow_forward</span>
+          <AppIcon name="arrow_forward" size={16} />
         )}
         <span>{state === 'loading' ? `${label}…` : label}</span>
       </button>
@@ -386,7 +384,7 @@ export const ComponentSpecimen: React.FC<SpecimenProps> = ({
       >
         <span>{String(propsState.label || 'Read documentation')}</span>
         {propsState.external === true && (
-          <span className="material-symbols-rounded text-base" aria-hidden="true">open_in_new</span>
+          <AppIcon name="open_in_new" size={16} />
         )}
       </a>
     );
@@ -408,7 +406,7 @@ export const ComponentSpecimen: React.FC<SpecimenProps> = ({
           color: 'var(--ds-action-fg)',
         }}
       >
-        <span className="material-symbols-rounded text-xl" aria-hidden="true">edit</span>
+        <AppIcon name="edit" size={20} />
         {extended && <span>{String(propsState.label || 'New message')}</span>}
       </button>
     );
@@ -776,7 +774,7 @@ export const ComponentSpecimen: React.FC<SpecimenProps> = ({
             backgroundColor: 'var(--ds-bg-subtle)',
           }}
         >
-          <span className="material-symbols-rounded text-2xl mb-1" style={{ color: 'var(--ds-text-secondary)' }}>upload_file</span>
+          <span className="mb-1" style={{ color: 'var(--ds-text-secondary)' }}><AppIcon name="upload_file" size={24} /></span>
           <span className="text-xs font-medium">Click to browse files</span>
           <span className="text-[11px] mt-0.5" style={{ color: 'var(--ds-text-muted)' }}>
             {String(propsState.accept || 'PNG, JPG, PDF (max 10 MB)')}
@@ -893,7 +891,7 @@ export const ComponentSpecimen: React.FC<SpecimenProps> = ({
               color: item.active ? 'var(--ds-action-subtle-text)' : 'var(--ds-text-secondary)',
             }}
           >
-            <span className="material-symbols-rounded text-[18px]" aria-hidden="true">{item.icon}</span>
+            <AppIcon name={item.icon} size={20} />
             {!collapsed && <span>{item.label}</span>}
           </div>
         ))}
@@ -928,13 +926,13 @@ export const ComponentSpecimen: React.FC<SpecimenProps> = ({
           <div className="flex items-center gap-2">
             {propsState.showBack !== false && (
               <button type="button" aria-label="Go back" className="w-11 h-11 inline-flex items-center justify-center rounded-full">
-                <span className="material-symbols-rounded">arrow_back</span>
+                <AppIcon name="arrow_back" size={20} />
               </button>
             )}
             <span className="font-semibold text-base">{String(propsState.title || 'Explore')}</span>
           </div>
           <button type="button" aria-label="Search" className="w-11 h-11 inline-flex items-center justify-center rounded-full">
-            <span className="material-symbols-rounded">search</span>
+            <AppIcon name="search" size={20} />
           </button>
         </div>
       </div>
@@ -971,14 +969,13 @@ export const ComponentSpecimen: React.FC<SpecimenProps> = ({
               style={{ color: active ? 'var(--ds-action-primary)' : 'var(--ds-text-muted)' }}
             >
               <span
-                className="material-symbols-rounded px-3 py-0.5 rounded-full text-[20px]"
+                className="inline-flex items-center justify-center px-3 py-0.5 rounded-full"
                 style={{
                   backgroundColor: active && isAndroid ? 'var(--ds-action-subtle)' : 'transparent',
                   color: active && isAndroid ? 'var(--ds-action-subtle-text)' : 'inherit',
                 }}
-                aria-hidden="true"
               >
-                {item.icon}
+                <AppIcon name={item.icon} size={20} filled={active} />
               </span>
               <span className="text-[11px] font-medium">{item.label}</span>
             </button>
@@ -1057,7 +1054,7 @@ export const ComponentSpecimen: React.FC<SpecimenProps> = ({
             className="w-full px-4 py-3 flex items-center justify-between text-sm font-medium cursor-pointer"
           >
             <span>How are design tokens scoped?</span>
-            <span className="material-symbols-rounded text-lg">{accordionOpen ? 'expand_less' : 'expand_more'}</span>
+            <AppIcon name={accordionOpen ? 'expand_less' : 'expand_more'} size={20} />
           </button>
           {accordionOpen && (
             <div className="px-4 pb-4 text-xs leading-relaxed" style={{ color: 'var(--ds-text-secondary)' }}>
@@ -1311,7 +1308,7 @@ export const ComponentSpecimen: React.FC<SpecimenProps> = ({
         style={{ backgroundColor: bg, color: fg, border: `1px solid ${border}` }}
       >
         <div className="flex items-start gap-2.5 text-xs">
-          <span className="material-symbols-rounded text-lg shrink-0" aria-hidden="true">{icons[tone]}</span>
+          <AppIcon name={icons[tone]} size={20} className="shrink-0" />
           <div>
             <p className="font-semibold capitalize">{tone} notice</p>
             <p className="mt-0.5">All semantic tokens resolve cleanly with verified AA contrast.</p>
@@ -1379,10 +1376,10 @@ export const ComponentSpecimen: React.FC<SpecimenProps> = ({
               aria-pressed={n <= rating}
               aria-label={`Rate ${n} stars`}
               onClick={() => setRating(n)}
-              className="text-2xl cursor-pointer"
+              className="inline-flex items-center justify-center cursor-pointer"
               style={{ color: n <= rating ? 'var(--ds-action-primary)' : 'var(--ds-border-control)' }}
             >
-              ★
+              <AppIcon name="star" size={24} filled={n <= rating} />
             </button>
           ))}
           <span className="ml-2 text-xs font-mono-tabular">{rating}/5</span>

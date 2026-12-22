@@ -3,45 +3,128 @@
 
 @layer base {
   :root {
-    --shell-bg: #f6f6f7;
-    --shell-surface: #ffffff;
-    --shell-surface-raised: #ffffff;
-    --shell-surface-subtle: #f1f1f3;
-    --shell-border: #e4e4e7;
-    --shell-border-strong: #d4d4d8;
-    --shell-text: #111113;
-    --shell-text-secondary: #52525b;
-    --shell-text-muted: #71717a;
-    --shell-sidebar-bg: #141416;
-    --shell-sidebar-border: #27272a;
-    --shell-sidebar-text: #a1a1aa;
-    --shell-sidebar-text-active: #ffffff;
-    --shell-sidebar-hover: #202024;
-    --shell-accent: #111113;
-    --shell-accent-fg: #ffffff;
-    --shell-focus: #18181b;
+    /* Design OS Layout Tokens */
+    --os-sidebar-w: 240px;
+    --os-sidebar-w-collapsed: 64px;
+    --os-header-h: 56px;
+
+    /* Design OS Spacing Scale (4px base) */
+    --os-space-1: 4px;
+    --os-space-2: 8px;
+    --os-space-3: 12px;
+    --os-space-4: 16px;
+    --os-space-5: 20px;
+    --os-space-6: 24px;
+    --os-space-8: 32px;
+    --os-space-10: 40px;
+    --os-space-12: 48px;
+    --os-space-16: 64px;
+
+    /* Design OS Radius Tokens */
+    --os-radius-xs: 4px;
+    --os-radius-sm: 6px;
+    --os-radius-md: 8px;
+    --os-radius-lg: 12px;
+    --os-radius-xl: 16px;
+    --os-radius-full: 9999px;
+
+    /* Design OS Motion Tokens */
+    --os-motion-fast: 120ms;
+    --os-motion-normal: 180ms;
+    --os-motion-slow: 240ms;
+    --os-ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+    /* Design OS Semantic Palette — Light Mode (Spec Section 4) */
+    --shell-bg: #F7F7F8;
+    --shell-surface: #FFFFFF;
+    --shell-surface-raised: #FFFFFF;
+    --shell-surface-subtle: #F0F0F2;
+    --shell-border: #E5E5E7;
+    --shell-border-strong: #D1D1D6;
+    --shell-text: #171717;
+    --shell-text-secondary: #48484D;
+    --shell-text-muted: #626262;
+
+    /* Sidebar — cohesive monochrome surface */
+    --shell-sidebar-bg: #FFFFFF;
+    --shell-sidebar-border: #E5E5E7;
+    --shell-sidebar-text: #525257;
+    --shell-sidebar-text-active: #171717;
+    --shell-sidebar-hover: #F2F2F4;
+    --shell-sidebar-active-bg: #EDEDEF;
+
+    /* Configurable Accent (Neutral Monochrome Default) */
+    --shell-accent: #171717;
+    --shell-accent-fg: #FFFFFF;
+    --shell-focus: #171717;
+
+    /* Semantic Status Colors */
+    --os-status-success-bg: #EDF7F1;
+    --os-status-success-text: #166534;
+    --os-status-success-border: #BBF7D0;
+    --os-status-warning-bg: #FEF6E7;
+    --os-status-warning-text: #92400E;
+    --os-status-warning-border: #FDE68A;
+    --os-status-error-bg: #FEF2F2;
+    --os-status-error-text: #991B1B;
+    --os-status-error-border: #FECACA;
+    --os-status-info-bg: #EFF6FF;
+    --os-status-info-text: #1E40AF;
+    --os-status-info-border: #BFDBFE;
+
+    /* Density Control */
+    --os-card-pad: 20px;
+    --os-row-py: 12px;
+
     color-scheme: light;
   }
 
   .dark {
-    --shell-bg: #0f0f11;
-    --shell-surface: #18181b;
-    --shell-surface-raised: #1f1f23;
-    --shell-surface-subtle: #222226;
-    --shell-border: #27272a;
-    --shell-border-strong: #3f3f46;
-    --shell-text: #f4f4f5;
-    --shell-text-secondary: #b4b4bc;
-    --shell-text-muted: #8b8b96;
-    --shell-sidebar-bg: #101012;
-    --shell-sidebar-border: #232327;
-    --shell-sidebar-text: #9a9aa4;
-    --shell-sidebar-text-active: #ffffff;
-    --shell-sidebar-hover: #1d1d21;
-    --shell-accent: #f4f4f5;
-    --shell-accent-fg: #111113;
-    --shell-focus: #e4e4e7;
+    /* Design OS Semantic Palette — Dark Mode (Spec Section 4) */
+    --shell-bg: #141414;
+    --shell-surface: #1C1C1E;
+    --shell-surface-raised: #242426;
+    --shell-surface-subtle: #252528;
+    --shell-border: #303033;
+    --shell-border-strong: #444449;
+    --shell-text: #F5F5F5;
+    --shell-text-secondary: #C7C7CC;
+    --shell-text-muted: #A3A3A3;
+
+    /* Sidebar — dark monochrome */
+    --shell-sidebar-bg: #18181A;
+    --shell-sidebar-border: #2C2C30;
+    --shell-sidebar-text: #A3A3A3;
+    --shell-sidebar-text-active: #F5F5F5;
+    --shell-sidebar-hover: #242428;
+    --shell-sidebar-active-bg: #2C2C30;
+
+    /* Configurable Accent (Neutral Monochrome Default) */
+    --shell-accent: #F5F5F5;
+    --shell-accent-fg: #141414;
+    --shell-focus: #F5F5F5;
+
+    /* Semantic Status Colors — Dark */
+    --os-status-success-bg: #10261A;
+    --os-status-success-text: #86EFAC;
+    --os-status-success-border: #1C4530;
+    --os-status-warning-bg: #2B200E;
+    --os-status-warning-text: #FCD34D;
+    --os-status-warning-border: #4D3714;
+    --os-status-error-bg: #2E1414;
+    --os-status-error-text: #FCA5A5;
+    --os-status-error-border: #572424;
+    --os-status-info-bg: #112036;
+    --os-status-info-text: #93C5FD;
+    --os-status-info-border: #1E3A5F;
+
     color-scheme: dark;
+  }
+
+  /* Density mode hook */
+  [data-density="compact"] {
+    --os-card-pad: 14px;
+    --os-row-py: 8px;
   }
 
   html, body {
@@ -50,6 +133,7 @@
     color: var(--shell-text);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
   }
 
   .font-mono-tabular {
@@ -75,8 +159,11 @@
   white-space: nowrap;
   word-wrap: normal;
   direction: ltr;
+  font-feature-settings: 'liga' 1;
   -webkit-font-feature-settings: 'liga';
   -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  vertical-align: middle;
 }
 
 /* Hide scrollbars cleanly where desired (e.g. sidebar) */
@@ -96,21 +183,21 @@
 
 /* Preview canvas subtle architectural grid */
 .preview-canvas-grid {
-  background-image: radial-gradient(color-mix(in srgb, var(--shell-text) 8%, transparent) 1px, transparent 1px);
+  background-image: radial-gradient(color-mix(in srgb, var(--shell-text) 7%, transparent) 1px, transparent 1px);
   background-size: 16px 16px;
 }
 
 /* Specimen transitions respecting reduced motion */
 .ds-specimen {
   font-family: var(--ds-font-body, 'DM Sans', sans-serif);
-  color: var(--ds-text-primary, #111113);
+  color: var(--ds-text-primary, #171717);
 }
 .ds-specimen h1, .ds-specimen h2, .ds-specimen h3, .ds-specimen h4, .ds-heading {
   font-family: var(--ds-font-heading, var(--ds-font-body, 'DM Sans', sans-serif));
 }
 
 .ds-control-focus:focus-visible {
-  outline: 2px solid var(--ds-focus-ring, #2563eb);
+  outline: 2px solid var(--ds-focus-ring, #171717);
   outline-offset: 2px;
 }
 
@@ -129,19 +216,19 @@
   height: 18px;
   border-radius: 9999px;
   background: var(--ds-bg-surface, #ffffff);
-  border: 2px solid var(--ds-action-primary, #2563eb);
+  border: 2px solid var(--ds-action-primary, #171717);
   cursor: pointer;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
 }
 .ds-range:focus-visible::-webkit-slider-thumb {
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ds-focus-ring, #2563eb) 28%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ds-focus-ring, #171717) 24%, transparent);
 }
 .ds-range::-moz-range-thumb {
   width: 18px;
   height: 18px;
   border-radius: 9999px;
   background: var(--ds-bg-surface, #ffffff);
-  border: 2px solid var(--ds-action-primary, #2563eb);
+  border: 2px solid var(--ds-action-primary, #171717);
   cursor: pointer;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
 }

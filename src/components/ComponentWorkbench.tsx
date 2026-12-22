@@ -1,10 +1,11 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Check, Copy, Download, Monitor, RotateCcw, Smartphone, Tablet } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { tokenBundleToCssVars } from '../engine/colorEngine';
 import { downloadTextFile, generateExportContent } from '../engine/exporters';
 import { getRegistryById } from '../engine/registry';
-import { ComponentSpecimen } from './ComponentSpecimen';
+import type { PngBackgroundMode } from '../types/designOs';
 import type {
+  BrandConfig,
+  ComponentDefinition,
   DeviceContext,
   Platform,
   Project,
@@ -12,14 +13,19 @@ import type {
   ThemeMode,
   TokenBundle,
 } from '../types/system';
+import { ComponentSpecimen } from './ComponentSpecimen';
+import { AppIcon } from './ui/AppIcon';
+import { ExportActions } from './ui/ExportActions';
 
 interface ComponentWorkbenchProps {
   project: Project;
   tokens: TokenBundle;
   siblingIds: string[];
   activeComponentId: string;
+  pngBackground?: PngBackgroundMode;
   onSelectComponent: (id: string) => void;
   onUpdateQuality: (componentId: string, items: QualityChecklistItem[]) => void;
+  onToast?: (tone: 'success' | 'error' | 'info', text: string) => void;
 }
 
 const DEFAULT_QA_ITEMS: QualityChecklistItem[] = [
@@ -33,13 +39,82 @@ const DEFAULT_QA_ITEMS: QualityChecklistItem[] = [
 
 type WorkbenchTab = 'overview' | 'playground' | 'variants' | 'tokens' | 'code' | 'quality';
 
+interface VariantCardItem {
+  key: string;
+  label: string;
+  propsOverride: Record<string, string | boolean>;
+  themeOverride: ThemeMode;
+  stateSlug: string;
+  variantSlug: string;
+}
+
+const VariantPreviewCard: React.FC<{
+  item: VariantCardItem;
+  def: ComponentDefinition;
+  propsState: Record<string, string | boolean>;
+  brand: BrandConfig;
+  tokens: TokenBundle;
+  device: DeviceContext;
+  platform: Platform;
+  pngBackground: PngBackgroundMode;
+  onToast?: (tone: 'success' | 'error' | 'info', text: string) => void;
+}> = ({ item, def, propsState, brand, tokens, device, platform, pngBackground, onToast }) => {
+  const captureRef = useRef<HTMLDivElement | null>(null);
+  const vars = brand.applyBrandToPreviews
+    ? tokenBundleToCssVars(tokens, brand, item.themeOverride)
+    : tokenBundleToCssVars(tokens, { ...brand, primaryHex: '#18181B' }, item.themeOverride);
+
+  return (
+    <div className="rounded-xl border border-[var(--shell-border)] bg-[var(--shell-surface)] p-4 space-y-3 min-w-0">
+      <div className="flex items-center justify-between gap-2">
+        <div className="text-xs font-medium text-[var(--shell-text-muted)] truncate">
+          {item.label}
+        </div>
+        <ExportActions
+          targetRef={captureRef}
+          componentName={def.name}
+          variant={item.variantSlug}
+          state={item.stateSlug}
+          theme={item.themeOverride}
+          background={pngBackground}
+          onFeedback={onToast}
+        />
+      </div>
+
+      <div
+        ref={captureRef}
+        className="ds-specimen rounded-lg p-6 flex items-center justify-center min-h-[120px] overflow-x-auto"
+        style={{
+          ...vars,
+          backgroundColor: vars['--ds-bg-page'],
+          border: `1px solid ${vars['--ds-border-subtle']}`,
+          color: vars['--ds-text-primary'],
+        }}
+        dir={brand.rtl ? 'rtl' : 'ltr'}
+      >
+        <ComponentSpecimen
+          def={def}
+          propsState={{ ...propsState, ...item.propsOverride }}
+          brand={brand}
+          tokens={tokens}
+          theme={item.themeOverride}
+          device={device}
+          platform={platform}
+        />
+      </div>
+    </div>
+  );
+};
+
 export const ComponentWorkbench: React.FC<ComponentWorkbenchProps> = ({
   project,
   tokens,
   siblingIds,
   activeComponentId,
+  pngBackground = 'surface',
   onSelectComponent,
   onUpdateQuality,
+  onToast,
 }) => {
   const def = getRegistryById(activeComponentId);
   const resolvedEntry = project.manifest.included.find((i) => i.componentId === activeComponentId);
@@ -49,6 +124,9 @@ export const ComponentWorkbench: React.FC<ComponentWorkbenchProps> = ({
     project.brand.themes.includes('light') ? 'light' : project.brand.themes[0] ?? 'light'
   );
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  const playgroundCaptureRef = useRef<HTMLDivElement | null>(null);
+  const variantsGroupRef = useRef<HTMLDivElement | null>(null);
 
   const isMobileOnly = project.manifest.platforms.length === 1 && project.manifest.platforms[0] === 'mobile';
   const isDual = project.manifest.platforms.length === 2;
@@ -67,7 +145,6 @@ export const ComponentWorkbench: React.FC<ComponentWorkbenchProps> = ({
     def?.supportedPlatforms.includes('web') && project.manifest.platforms.includes('web') ? 'web' : 'mobile'
   );
 
-  // Build default props map for active component
   const buildDefaults = (componentDef = def) => {
     const out: Record<string, string | boolean> = {};
     componentDef?.properties.forEach((p) => {
@@ -97,7 +174,6 @@ export const ComponentWorkbench: React.FC<ComponentWorkbenchProps> = ({
     );
   }
 
-  // Contextual property filtering (hide irrelevant props)
   const visibleProps = def.properties.filter((p) => {
     if (p.when) {
       const curr = propsState[p.when.key];
@@ -107,17 +183,14 @@ export const ComponentWorkbench: React.FC<ComponentWorkbenchProps> = ({
     return true;
   });
 
-  // Device switcher shown ONLY on Playground/Variants for device-aware components with >1 allowed device
   const showDeviceSwitcher =
     !def.deviceIndependent &&
     (tab === 'playground' || tab === 'variants') &&
     allowedDevices.length > 1;
 
-  // Platform adapter toggle ONLY on dual-platform projects for dual-platform components
   const showPlatformSwitcher =
     isDual && def.supportedPlatforms.length === 2 && (tab === 'playground' || tab === 'variants');
 
-  // Show inspector ONLY in Playground when there are editable properties
   const showInspector = tab === 'playground' && visibleProps.length > 0;
 
   const specimenVars = project.brand.applyBrandToPreviews
@@ -130,45 +203,109 @@ export const ComponentWorkbench: React.FC<ComponentWorkbenchProps> = ({
   const qaItems = project.qualityReviews[def.id] ?? DEFAULT_QA_ITEMS;
 
   const handleCopy = (key: string, text: string) => {
-    navigator.clipboard?.writeText(text);
-    setCopiedKey(key);
-    setTimeout(() => setCopiedKey(null), 1500);
+    navigator.clipboard?.writeText(text).then(
+      () => {
+        setCopiedKey(key);
+        onToast?.('success', `Copied ${key.toUpperCase()} snippet`);
+        setTimeout(() => setCopiedKey(null), 1500);
+      },
+      () => onToast?.('error', 'Clipboard write failed.')
+    );
   };
 
   const exportComponentJson = () => {
     const out = generateExportContent(project, 'figma-handoff-json', 'component', def.category, def.id);
     downloadTextFile(out.content, out.filename, out.mime);
+    onToast?.('success', `Exported ${out.filename}`);
   };
 
+  // Build rich Variants OR State & Mode Gallery so no component ever shows an empty Variants page
   const variantProp = def.properties.find((p) => p.type === 'select' && p.options && p.options.length > 1);
+  const variantCards: VariantCardItem[] = useMemo(() => {
+    if (variantProp?.options) {
+      return variantProp.options.map((opt) => ({
+        key: `${variantProp.key}-${opt.value}`,
+        label: `${variantProp.label}: ${opt.label}`,
+        propsOverride: { [variantProp.key]: opt.value },
+        themeOverride: previewTheme,
+        variantSlug: opt.value,
+        stateSlug: String(propsState.state ?? 'default'),
+      }));
+    }
+
+    const cards: VariantCardItem[] = [];
+
+    // Boolean property combinations (e.g., disabled, error, readonly, external, collapsed, removable, filled)
+    const boolProps = def.properties.filter((p) => p.type === 'boolean');
+    if (boolProps.length > 0) {
+      cards.push({
+        key: 'state-default',
+        label: `Default (${previewTheme})`,
+        propsOverride: {},
+        themeOverride: previewTheme,
+        variantSlug: 'default',
+        stateSlug: 'default',
+      });
+      boolProps.forEach((bp) => {
+        const flipped = !bp.defaultValue;
+        cards.push({
+          key: `bool-${bp.key}-${String(flipped)}`,
+          label: `${bp.label}: ${flipped ? 'On' : 'Off'}`,
+          propsOverride: { [bp.key]: flipped },
+          themeOverride: previewTheme,
+          variantSlug: bp.key,
+          stateSlug: flipped ? 'on' : 'off',
+        });
+      });
+    }
+
+    // Theme mode comparison (Light vs Dark) when no enum axis exists
+    const themeModes: ThemeMode[] = project.brand.themes.length > 1 ? project.brand.themes.slice(0, 2) : ['light', 'dark'];
+    if (cards.length < 2) {
+      themeModes.forEach((tm) => {
+        cards.push({
+          key: `theme-${tm}`,
+          label: `Theme: ${tm === 'high-contrast' ? 'High Contrast' : tm[0].toUpperCase() + tm.slice(1)}`,
+          propsOverride: {},
+          themeOverride: tm,
+          variantSlug: 'default',
+          stateSlug: tm,
+        });
+      });
+    }
+
+    return cards;
+  }, [variantProp, def.properties, previewTheme, propsState.state, project.brand.themes]);
+
+  const activePlatform: Platform = isMobileOnly ? 'mobile' : adapterPlatform;
 
   return (
     <div className="space-y-5">
       {/* Header + Sibling Group Tabs */}
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight text-[var(--shell-text)]">
+          <h2 className="text-xl font-semibold tracking-tight text-[var(--shell-text)]">
             {def.name}
-          </h1>
+          </h2>
           <p className="mt-1 text-sm text-[var(--shell-text-secondary)] max-w-2xl">
             {def.summary}
           </p>
-          <p className="mt-2 text-xs text-[var(--shell-text-muted)]">
+          <p className="mt-1.5 text-xs text-[var(--shell-text-muted)]">
             {resolvedEntry.platforms.join(' + ')} · {resolvedEntry.reasons.map((r) => r.detail).join(' · ')}
           </p>
         </div>
         <button
           type="button"
           onClick={exportComponentJson}
-          className="shell-focus self-start h-9 px-3.5 inline-flex items-center gap-1.5 text-xs font-medium rounded-md border border-[var(--shell-border-strong)] bg-[var(--shell-surface)] text-[var(--shell-text)] hover:bg-[var(--shell-surface-subtle)] whitespace-nowrap shrink-0"
+          className="shell-focus self-start h-8 px-3 inline-flex items-center gap-1.5 text-xs font-medium rounded-md border border-[var(--shell-border-strong)] bg-[var(--shell-surface)] text-[var(--shell-text)] hover:bg-[var(--shell-surface-subtle)] whitespace-nowrap shrink-0 cursor-pointer"
         >
-          <Download className="w-3.5 h-3.5" />
+          <AppIcon name="download" size={16} />
           Component JSON
         </button>
       </div>
 
       {siblingIds.length > 1 && (
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
           {siblingIds.map((sid) => {
             const sdef = getRegistryById(sid);
             if (!sdef) return null;
@@ -178,9 +315,9 @@ export const ComponentWorkbench: React.FC<ComponentWorkbenchProps> = ({
                 key={sid}
                 type="button"
                 onClick={() => onSelectComponent(sid)}
-                className={`shell-focus px-3 py-1.5 text-xs font-medium rounded-md border whitespace-nowrap shrink-0 transition-colors ${
+                className={`shell-focus px-2.5 py-1 text-xs font-medium rounded-md border whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   active
-                    ? 'border-[var(--shell-text)] bg-[var(--shell-text)] text-[var(--shell-accent-fg)]'
+                    ? 'border-[var(--shell-accent)] bg-[var(--shell-accent)] text-[var(--shell-accent-fg)]'
                     : 'border-[var(--shell-border)] bg-[var(--shell-surface)] text-[var(--shell-text-secondary)] hover:text-[var(--shell-text)]'
                 }`}
               >
@@ -193,11 +330,11 @@ export const ComponentWorkbench: React.FC<ComponentWorkbenchProps> = ({
 
       {/* Workbench Underline Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--shell-border)]">
-        <div role="tablist" aria-label="Component sections" className="flex items-center gap-5 overflow-x-auto no-scrollbar text-xs font-medium">
+        <div role="tablist" aria-label="Component sections" className="flex items-center gap-5 overflow-x-auto no-scrollbar text-[13px] font-medium">
           {([
             { id: 'overview', label: 'Overview' },
             { id: 'playground', label: 'Playground' },
-            { id: 'variants', label: 'Variants' },
+            { id: 'variants', label: variantProp ? 'Variants' : 'States & Modes' },
             { id: 'tokens', label: 'Tokens' },
             { id: 'code', label: 'Code' },
             { id: 'quality', label: 'Quality Review' },
@@ -208,9 +345,9 @@ export const ComponentWorkbench: React.FC<ComponentWorkbenchProps> = ({
               type="button"
               aria-selected={tab === t.id}
               onClick={() => setTab(t.id)}
-              className={`shell-focus pb-3 border-b-2 whitespace-nowrap transition-colors ${
+              className={`shell-focus pb-2.5 border-b-2 whitespace-nowrap transition-colors cursor-pointer ${
                 tab === t.id
-                  ? 'border-[var(--shell-text)] text-[var(--shell-text)]'
+                  ? 'border-[var(--shell-accent)] text-[var(--shell-text)]'
                   : 'border-transparent text-[var(--shell-text-muted)] hover:text-[var(--shell-text)]'
               }`}
             >
@@ -229,7 +366,7 @@ export const ComponentWorkbench: React.FC<ComponentWorkbenchProps> = ({
                     key={pl}
                     type="button"
                     onClick={() => setAdapterPlatform(pl)}
-                    className={`shell-focus px-2.5 py-1 rounded capitalize font-medium ${
+                    className={`shell-focus px-2.5 py-1 rounded capitalize font-medium cursor-pointer ${
                       adapterPlatform === pl ? 'bg-[var(--shell-surface)] text-[var(--shell-text)] shadow-sm' : 'text-[var(--shell-text-muted)]'
                     }`}
                   >
@@ -241,23 +378,20 @@ export const ComponentWorkbench: React.FC<ComponentWorkbenchProps> = ({
 
             {showDeviceSwitcher && (
               <div className="inline-flex p-0.5 rounded-md bg-[var(--shell-surface-subtle)] border border-[var(--shell-border)]">
-                {allowedDevices.map((d) => {
-                  const Icon = d === 'desktop' ? Monitor : d === 'tablet' ? Tablet : Smartphone;
-                  return (
-                    <button
-                      key={d}
-                      type="button"
-                      aria-label={`Preview ${d} mode`}
-                      title={`${d[0].toUpperCase() + d.slice(1)} preview`}
-                      onClick={() => setDevice(d)}
-                      className={`shell-focus p-1.5 rounded ${
-                        device === d ? 'bg-[var(--shell-surface)] text-[var(--shell-text)] shadow-sm' : 'text-[var(--shell-text-muted)]'
-                      }`}
-                    >
-                      <Icon className="w-3.5 h-3.5" />
-                    </button>
-                  );
-                })}
+                {allowedDevices.map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    aria-label={`Preview ${d} mode`}
+                    title={`${d[0].toUpperCase() + d.slice(1)} preview`}
+                    onClick={() => setDevice(d)}
+                    className={`shell-focus p-1.5 rounded cursor-pointer ${
+                      device === d ? 'bg-[var(--shell-surface)] text-[var(--shell-text)] shadow-sm' : 'text-[var(--shell-text-muted)]'
+                    }`}
+                  >
+                    <AppIcon name={d === 'desktop' ? 'monitor' : d === 'tablet' ? 'tablet' : 'smartphone'} size={16} />
+                  </button>
+                ))}
               </div>
             )}
 
@@ -267,7 +401,7 @@ export const ComponentWorkbench: React.FC<ComponentWorkbenchProps> = ({
                   key={tm}
                   type="button"
                   onClick={() => setPreviewTheme(tm)}
-                  className={`shell-focus px-2 py-1 rounded capitalize font-medium ${
+                  className={`shell-focus px-2 py-1 rounded capitalize font-medium cursor-pointer ${
                     previewTheme === tm ? 'bg-[var(--shell-surface)] text-[var(--shell-text)] shadow-sm' : 'text-[var(--shell-text-muted)]'
                   }`}
                 >
@@ -279,13 +413,27 @@ export const ComponentWorkbench: React.FC<ComponentWorkbenchProps> = ({
         )}
       </div>
 
-      {/* Tab Content */}
+      {/* Tab: Playground (with shared top-right PNG export excluded from captured preview) */}
       {tab === 'playground' && (
         <div className={`grid grid-cols-1 ${showInspector ? 'xl:grid-cols-12' : ''} gap-5 items-start`}>
-          <div className={showInspector ? 'xl:col-span-8' : 'w-full'}>
-            <div className="rounded-xl border border-[var(--shell-border)] preview-canvas-grid overflow-hidden flex justify-center p-6 md:p-10 min-h-[320px] items-center bg-[var(--shell-surface-subtle)]">
+          <div className={showInspector ? 'xl:col-span-8 min-w-0' : 'w-full min-w-0'}>
+            <div className="relative rounded-xl border border-[var(--shell-border)] preview-canvas-grid overflow-hidden flex justify-center p-6 md:p-10 min-h-[300px] items-center bg-[var(--shell-surface-subtle)]">
+              {/* Top-right ExportActions — excluded from exported PNG */}
+              <div className="absolute top-3 right-3 z-10">
+                <ExportActions
+                  targetRef={playgroundCaptureRef}
+                  componentName={def.name}
+                  variant={String(propsState.variant ?? propsState.mode ?? 'default')}
+                  state={String(propsState.state ?? 'default')}
+                  theme={previewTheme}
+                  background={pngBackground}
+                  onFeedback={onToast}
+                />
+              </div>
+
               <div
-                className="ds-specimen w-full rounded-xl p-6 md:p-8 flex items-center justify-center transition-all"
+                ref={playgroundCaptureRef}
+                className="ds-specimen w-full rounded-xl p-6 md:p-8 flex items-center justify-center transition-all overflow-x-auto"
                 style={{
                   ...specimenVars,
                   maxWidth: canvasMaxWidth,
@@ -302,23 +450,22 @@ export const ComponentWorkbench: React.FC<ComponentWorkbenchProps> = ({
                   tokens={tokens}
                   theme={previewTheme}
                   device={device}
-                  platform={isMobileOnly ? 'mobile' : adapterPlatform}
+                  platform={activePlatform}
                 />
               </div>
             </div>
           </div>
 
-          {/* Contextual Property Inspector (Reset only, no undo/redo) */}
           {showInspector && (
             <aside className="xl:col-span-4 rounded-xl border border-[var(--shell-border)] bg-[var(--shell-surface)] p-5 space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-[var(--shell-border)]">
-                <h2 className="text-xs font-semibold text-[var(--shell-text)]">Properties</h2>
+                <h3 className="text-xs font-semibold text-[var(--shell-text)]">Properties</h3>
                 <button
                   type="button"
                   onClick={() => setPropsState(buildDefaults(def))}
-                  className="shell-focus inline-flex items-center gap-1 text-[11px] font-medium text-[var(--shell-text-muted)] hover:text-[var(--shell-text)]"
+                  className="shell-focus inline-flex items-center gap-1 text-[11px] font-medium text-[var(--shell-text-muted)] hover:text-[var(--shell-text)] cursor-pointer"
                 >
-                  <RotateCcw className="w-3 h-3" />
+                  <AppIcon name="refresh" size={16} />
                   Reset
                 </button>
               </div>
@@ -334,7 +481,7 @@ export const ComponentWorkbench: React.FC<ComponentWorkbenchProps> = ({
                           type="checkbox"
                           checked={Boolean(val)}
                           onChange={(e) => setPropsState((prev) => ({ ...prev, [prop.key]: e.target.checked }))}
-                          className="w-4 h-4 accent-zinc-900 dark:accent-zinc-100"
+                          className="w-4 h-4 accent-neutral-900 dark:accent-neutral-100"
                         />
                       </label>
                     );
@@ -379,53 +526,55 @@ export const ComponentWorkbench: React.FC<ComponentWorkbenchProps> = ({
         </div>
       )}
 
+      {/* Tab: Variants / State Gallery (never empty!) with individual + group PNG export */}
       {tab === 'variants' && (
         <div className="space-y-4">
-          {variantProp?.options ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {variantProp.options.map((opt) => (
-                <div key={opt.value} className="rounded-xl border border-[var(--shell-border)] bg-[var(--shell-surface)] p-5 space-y-3">
-                  <div className="text-xs font-medium text-[var(--shell-text-muted)]">
-                    {variantProp.label}: <span className="text-[var(--shell-text)]">{opt.label}</span>
-                  </div>
-                  <div
-                    className="ds-specimen rounded-lg p-6 flex items-center justify-center min-h-[120px]"
-                    style={{
-                      ...specimenVars,
-                      backgroundColor: specimenVars['--ds-bg-page'],
-                      border: `1px solid ${specimenVars['--ds-border-subtle']}`,
-                    }}
-                  >
-                    <ComponentSpecimen
-                      def={def}
-                      propsState={{ ...propsState, [variantProp.key]: opt.value }}
-                      brand={project.brand}
-                      tokens={tokens}
-                      theme={previewTheme}
-                      device={device}
-                      platform={isMobileOnly ? 'mobile' : adapterPlatform}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="rounded-xl border border-[var(--shell-border)] bg-[var(--shell-surface)] p-8 text-center text-sm text-[var(--shell-text-secondary)]">
-              This definition does not define multi-variant enum axes. Supported states: {def.states.join(', ')}.
-            </div>
-          )}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-[var(--shell-text-muted)]">
+              {variantProp
+                ? `Showing ${variantCards.length} variants across “${variantProp.label}”.`
+                : `State & theme gallery (${variantCards.length} previews). Supported states: ${def.states.join(', ')}.`}
+            </p>
+            <ExportActions
+              targetRef={variantsGroupRef}
+              componentName={def.name}
+              variant={variantProp ? 'all-variants' : 'states'}
+              theme={previewTheme}
+              background={pngBackground}
+              mode="group-button"
+              onFeedback={onToast}
+            />
+          </div>
+
+          <div ref={variantsGroupRef} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {variantCards.map((item) => (
+              <VariantPreviewCard
+                key={item.key}
+                item={item}
+                def={def}
+                propsState={propsState}
+                brand={project.brand}
+                tokens={tokens}
+                device={device}
+                platform={activePlatform}
+                pngBackground={pngBackground}
+                onToast={onToast}
+              />
+            ))}
+          </div>
         </div>
       )}
 
+      {/* Tab: Overview */}
       {tab === 'overview' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div className="rounded-xl border border-[var(--shell-border)] bg-[var(--shell-surface)] p-6 space-y-4">
-            <h2 className="text-sm font-semibold">Anatomy</h2>
+            <h3 className="text-sm font-semibold">Anatomy</h3>
             <ul className="space-y-2 text-xs text-[var(--shell-text-secondary)] list-disc pl-4">
               {def.anatomy.map((a) => <li key={a}>{a}</li>)}
             </ul>
             <div className="pt-3 border-t border-[var(--shell-border)]">
-              <h3 className="text-xs font-semibold mb-2">Platform Adapters</h3>
+              <h4 className="text-xs font-semibold mb-2">Platform Adapters</h4>
               <ul className="space-y-1 text-xs text-[var(--shell-text-secondary)]">
                 {resolvedEntry.adapters.map((ad) => <li key={ad}>{ad}</li>)}
               </ul>
@@ -434,19 +583,19 @@ export const ComponentWorkbench: React.FC<ComponentWorkbenchProps> = ({
 
           <div className="rounded-xl border border-[var(--shell-border)] bg-[var(--shell-surface)] p-6 space-y-4">
             <div>
-              <h2 className="text-sm font-semibold mb-2">Do</h2>
+              <h3 className="text-sm font-semibold mb-2">Do</h3>
               <ul className="space-y-1.5 text-xs text-[var(--shell-text-secondary)] list-disc pl-4">
                 {def.usageDo.map((d) => <li key={d}>{d}</li>)}
               </ul>
             </div>
             <div className="pt-3 border-t border-[var(--shell-border)]">
-              <h2 className="text-sm font-semibold mb-2">Avoid</h2>
+              <h3 className="text-sm font-semibold mb-2">Avoid</h3>
               <ul className="space-y-1.5 text-xs text-[var(--shell-text-secondary)] list-disc pl-4">
                 {def.usageDont.map((d) => <li key={d}>{d}</li>)}
               </ul>
             </div>
             <div className="pt-3 border-t border-[var(--shell-border)]">
-              <h2 className="text-sm font-semibold mb-2">Keyboard & Assistive Tech</h2>
+              <h3 className="text-sm font-semibold mb-2">Keyboard & Assistive Tech</h3>
               <ul className="space-y-1.5 text-xs text-[var(--shell-text-secondary)] list-disc pl-4">
                 {def.keyboardBehavior.map((k) => <li key={k}>{k}</li>)}
               </ul>
@@ -455,15 +604,16 @@ export const ComponentWorkbench: React.FC<ComponentWorkbenchProps> = ({
         </div>
       )}
 
+      {/* Tab: Tokens */}
       {tab === 'tokens' && (
         <div className="rounded-xl border border-[var(--shell-border)] bg-[var(--shell-surface)] overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="border-b border-[var(--shell-border)] text-[var(--shell-text-muted)]">
-                  <th className="py-3 px-4">Semantic Token</th>
-                  <th className="py-3 px-4">Light</th>
-                  <th className="py-3 px-4">Dark</th>
+                  <th className="py-3 px-4 font-medium">Semantic Token</th>
+                  <th className="py-3 px-4 font-medium">Light</th>
+                  <th className="py-3 px-4 font-medium">Dark</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--shell-border)] font-mono-tabular">
@@ -494,6 +644,7 @@ export const ComponentWorkbench: React.FC<ComponentWorkbenchProps> = ({
         </div>
       )}
 
+      {/* Tab: Code */}
       {tab === 'code' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {([
@@ -506,9 +657,9 @@ export const ComponentWorkbench: React.FC<ComponentWorkbenchProps> = ({
                 <button
                   type="button"
                   onClick={() => handleCopy(block.key, block.snippet)}
-                  className="shell-focus inline-flex items-center gap-1 text-xs text-[var(--shell-text-muted)] hover:text-[var(--shell-text)]"
+                  className="shell-focus inline-flex items-center gap-1 text-xs text-[var(--shell-text-muted)] hover:text-[var(--shell-text)] cursor-pointer"
                 >
-                  {copiedKey === block.key ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  <AppIcon name={copiedKey === block.key ? 'check' : 'content_copy'} size={16} />
                   {copiedKey === block.key ? 'Copied' : 'Copy'}
                 </button>
               </div>
@@ -520,14 +671,17 @@ export const ComponentWorkbench: React.FC<ComponentWorkbenchProps> = ({
         </div>
       )}
 
+      {/* Tab: Quality Review */}
       {tab === 'quality' && (
         <div className="rounded-xl border border-[var(--shell-border)] bg-[var(--shell-surface)] p-6 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-sm font-semibold">Manual Quality Review Checklist</h2>
-              <p className="text-xs text-[var(--shell-text-muted)] mt-0.5">Stored locally per project component.</p>
+              <h3 className="text-sm font-semibold">Manual Quality Review Checklist</h3>
+              <p className="text-xs text-[var(--shell-text-muted)] mt-0.5">
+                Stored locally per project component. Automated contrast checks alone do not certify full accessibility.
+              </p>
             </div>
-            <span className="text-xs font-mono-tabular text-[var(--shell-text-muted)]">
+            <span className="text-xs font-mono-tabular text-[var(--shell-text-muted)] shrink-0">
               {qaItems.filter((i) => i.checked).length}/{qaItems.length} verified
             </span>
           </div>
@@ -543,7 +697,7 @@ export const ComponentWorkbench: React.FC<ComponentWorkbenchProps> = ({
                     );
                     onUpdateQuality(def.id, next);
                   }}
-                  className="w-4 h-4 accent-zinc-900 dark:accent-zinc-100"
+                  className="w-4 h-4 accent-neutral-900 dark:accent-neutral-100"
                 />
                 <span className={item.checked ? 'line-through text-[var(--shell-text-muted)]' : 'text-[var(--shell-text)]'}>
                   {item.label}

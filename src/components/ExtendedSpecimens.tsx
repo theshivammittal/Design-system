@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { AppIcon } from './ui/AppIcon';
 import type {
   BrandConfig,
   ComponentDefinition,
@@ -155,7 +156,7 @@ export const ExtendedSpecimen: React.FC<ExtendedProps> = ({
                 <img src={brand.logoDataUrl} alt={brand.logoName || 'Uploaded brand logo'} className="h-10 w-auto max-w-[160px] object-contain" />
               ) : (
                 <div className="h-10 px-4 rounded-md flex items-center gap-2 font-semibold text-sm" style={{ backgroundColor: brand.primaryHex, color: '#FFFFFF' }}>
-                  <span>◆</span>
+                  <AppIcon name="diamond" size={16} filled />
                   <span>Brand Mark</span>
                 </div>
               )}
@@ -233,7 +234,7 @@ export const ExtendedSpecimen: React.FC<ExtendedProps> = ({
                 borderRight: '1px solid var(--ds-border-subtle)',
               }}
             >
-              <span className="material-symbols-rounded text-[19px]" aria-hidden="true">{it.icon}</span>
+              <AppIcon name={it.icon} size={20} filled={active} />
             </button>
           );
         })}
@@ -258,10 +259,10 @@ export const ExtendedSpecimen: React.FC<ExtendedProps> = ({
             aria-expanded={splitOpen}
             aria-label="More publish options"
             onClick={() => setSplitOpen((v) => !v)}
-            className="ds-control-focus px-2.5 cursor-pointer"
+            className="ds-control-focus px-2 inline-flex items-center justify-center cursor-pointer"
             style={{ height: h, backgroundColor: 'var(--ds-action-hover)', color: 'var(--ds-action-fg)', borderLeft: '1px solid rgba(255,255,255,0.22)' }}
           >
-            ▾
+            <AppIcon name="arrow_drop_down" size={16} />
           </button>
         </div>
         {splitOpen && (
@@ -402,7 +403,7 @@ export const ExtendedSpecimen: React.FC<ExtendedProps> = ({
                       className="w-full text-left px-3 py-2 rounded flex items-center justify-between hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
                     >
                       <span>{item}</span>
-                      {picked && <span className="font-semibold">✓</span>}
+                      {picked && <AppIcon name="check" size={16} />}
                     </button>
                   </li>
                 );
@@ -457,12 +458,20 @@ export const ExtendedSpecimen: React.FC<ExtendedProps> = ({
             { cmd: 'bold', label: 'Bold', text: 'B' },
             { cmd: 'italic', label: 'Italic', text: 'I' },
             { cmd: 'underline', label: 'Underline', text: 'U' },
-            { cmd: 'insertUnorderedList', label: 'Bullet list', text: '• List' },
           ].map((btn) => (
             <button key={btn.cmd} type="button" aria-label={btn.label} onClick={() => exec(btn.cmd)} className="px-2.5 py-1 text-xs font-semibold rounded hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer">
               {btn.text}
             </button>
           ))}
+          <button
+            type="button"
+            aria-label="Bullet list"
+            onClick={() => exec('insertUnorderedList')}
+            className="px-2 py-1 text-xs font-semibold rounded inline-flex items-center gap-1 hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
+          >
+            <AppIcon name="format_list_bulleted" size={16} />
+            List
+          </button>
         </div>
         <div
           ref={rteRef}
@@ -502,8 +511,8 @@ export const ExtendedSpecimen: React.FC<ExtendedProps> = ({
           ))}
         </div>
         <div className="flex sm:flex-col justify-center gap-2">
-          <button type="button" aria-label="Move right" disabled={!pickedAvail.length} onClick={moveRight} className="h-9 w-9 rounded-md font-bold cursor-pointer disabled:opacity-35" style={{ border: '1px solid var(--ds-border-control)' }}>→</button>
-          <button type="button" aria-label="Move left" disabled={!pickedAssigned.length} onClick={moveLeft} className="h-9 w-9 rounded-md font-bold cursor-pointer disabled:opacity-35" style={{ border: '1px solid var(--ds-border-control)' }}>←</button>
+          <button type="button" aria-label="Move right" disabled={!pickedAvail.length} onClick={moveRight} className="h-9 w-9 inline-flex items-center justify-center rounded-md cursor-pointer disabled:opacity-35" style={{ border: '1px solid var(--ds-border-control)' }}><AppIcon name="arrow_forward" size={16} /></button>
+          <button type="button" aria-label="Move left" disabled={!pickedAssigned.length} onClick={moveLeft} className="h-9 w-9 inline-flex items-center justify-center rounded-md cursor-pointer disabled:opacity-35" style={{ border: '1px solid var(--ds-border-control)' }}><AppIcon name="arrow_back" size={16} /></button>
         </div>
         <div className="rounded-lg p-3 space-y-1.5" style={{ border: '1px solid var(--ds-border-subtle)', backgroundColor: 'var(--ds-bg-surface)' }}>
           <p className="font-semibold pb-1">Assigned {propsState.showCounts !== false ? `(${assigned.length})` : ''}</p>
@@ -539,12 +548,12 @@ export const ExtendedSpecimen: React.FC<ExtendedProps> = ({
             style={{ border: '1px solid var(--ds-border-subtle)', backgroundColor: 'var(--ds-bg-surface)' }}
           >
             <span className="flex items-center gap-2 font-medium">
-              {propsState.showHandles !== false && <span className="material-symbols-rounded text-base opacity-50" aria-hidden="true">drag_indicator</span>}
+              {propsState.showHandles !== false && <AppIcon name="drag_indicator" size={16} className="opacity-50" />}
               {idx + 1}. {item}
             </span>
             <span className="inline-flex gap-1">
-              <button type="button" aria-label={`Move ${item} up`} disabled={idx === 0} onClick={() => move(idx, idx - 1)} className="px-1.5 py-0.5 rounded disabled:opacity-30 cursor-pointer" style={{ border: '1px solid var(--ds-border-subtle)' }}>↑</button>
-              <button type="button" aria-label={`Move ${item} down`} disabled={idx === reorderItems.length - 1} onClick={() => move(idx, idx + 1)} className="px-1.5 py-0.5 rounded disabled:opacity-30 cursor-pointer" style={{ border: '1px solid var(--ds-border-subtle)' }}>↓</button>
+              <button type="button" aria-label={`Move ${item} up`} disabled={idx === 0} onClick={() => move(idx, idx - 1)} className="px-1 py-0.5 inline-flex items-center justify-center rounded disabled:opacity-30 cursor-pointer" style={{ border: '1px solid var(--ds-border-subtle)' }}><AppIcon name="arrow_upward" size={16} /></button>
+              <button type="button" aria-label={`Move ${item} down`} disabled={idx === reorderItems.length - 1} onClick={() => move(idx, idx + 1)} className="px-1 py-0.5 inline-flex items-center justify-center rounded disabled:opacity-30 cursor-pointer" style={{ border: '1px solid var(--ds-border-subtle)' }}><AppIcon name="arrow_downward" size={16} /></button>
             </span>
           </li>
         ))}
@@ -563,10 +572,10 @@ export const ExtendedSpecimen: React.FC<ExtendedProps> = ({
             aria-label={`Rate ${i + 1} of ${max}`}
             aria-pressed={i + 1 <= ratingVal}
             onClick={() => setRatingVal(i + 1)}
-            className="text-xl cursor-pointer"
+            className="inline-flex items-center justify-center cursor-pointer"
             style={{ color: i + 1 <= ratingVal ? 'var(--ds-action-primary)' : 'var(--ds-border-control)' }}
           >
-            ★
+            <AppIcon name="star" size={20} filled={i + 1 <= ratingVal} />
           </button>
         ))}
         <span className="ml-2 text-xs font-mono-tabular">{ratingVal}/{max}</span>
@@ -596,7 +605,7 @@ export const ExtendedSpecimen: React.FC<ExtendedProps> = ({
               color: railActive === idx ? 'var(--ds-action-subtle-text)' : 'var(--ds-text-muted)',
             }}
           >
-            <span className="material-symbols-rounded text-[20px]">{it.icon}</span>
+            <AppIcon name={it.icon} size={20} filled={railActive === idx} />
             {propsState.showLabels !== false && <span className="text-[10px] font-medium">{it.label}</span>}
           </button>
         ))}
@@ -625,7 +634,7 @@ export const ExtendedSpecimen: React.FC<ExtendedProps> = ({
                     color: idx <= stepIdx ? 'var(--ds-action-fg)' : 'var(--ds-text-muted)',
                   }}
                 >
-                  {idx < stepIdx ? '✓' : idx + 1}
+                  {idx < stepIdx ? <AppIcon name="check" size={16} /> : idx + 1}
                 </span>
                 <span className={idx === stepIdx ? 'font-semibold' : ''} style={{ color: idx <= stepIdx ? 'var(--ds-text-primary)' : 'var(--ds-text-muted)' }}>{st}</span>
               </button>
@@ -649,7 +658,7 @@ export const ExtendedSpecimen: React.FC<ExtendedProps> = ({
               <div>
                 <div className="flex items-center justify-between pb-3" style={{ borderBottom: '1px solid var(--ds-border-subtle)' }}>
                   <h3 className="text-sm font-semibold">Inspector Panel</h3>
-                  <button type="button" aria-label="Close drawer" onClick={() => setDrawerOpen(false)} className="cursor-pointer font-bold">×</button>
+                  <button type="button" aria-label="Close drawer" onClick={() => setDrawerOpen(false)} className="inline-flex items-center justify-center cursor-pointer"><AppIcon name="close" size={20} /></button>
                 </div>
                 <p className="mt-4 text-xs leading-relaxed" style={{ color: 'var(--ds-text-secondary)' }}>
                   Contextual panel for editing component properties, reviewing token bindings, or inspecting documentation.
@@ -668,8 +677,9 @@ export const ExtendedSpecimen: React.FC<ExtendedProps> = ({
   if (def.id === 'nav-menu-popover') {
     return (
       <div className="space-y-2">
-        <button type="button" aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)} className="px-4 text-xs font-medium rounded-md cursor-pointer" style={{ height: h, border: '1px solid var(--ds-border-control)', backgroundColor: 'var(--ds-bg-surface)' }}>
-          Actions ▾
+        <button type="button" aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)} className="px-3.5 inline-flex items-center gap-1 text-xs font-medium rounded-md cursor-pointer" style={{ height: h, border: '1px solid var(--ds-border-control)', backgroundColor: 'var(--ds-bg-surface)' }}>
+          Actions
+          <AppIcon name="arrow_drop_down" size={16} />
         </button>
         {menuOpen && (
           <div role="menu" className="w-56 p-1.5 rounded-lg shadow-lg text-xs space-y-0.5" style={{ backgroundColor: 'var(--ds-bg-raised)', border: '1px solid var(--ds-border-subtle)' }}>
@@ -784,8 +794,8 @@ export const ExtendedSpecimen: React.FC<ExtendedProps> = ({
               onClick={() => setTreeOpen((p) => ({ ...p, [n.name]: !p[n.name] }))}
               className="w-full flex items-center gap-2 px-2 py-1.5 rounded hover:bg-black/5 dark:hover:bg-white/10 font-medium cursor-pointer"
             >
-              <span>{treeOpen[n.name] ? '▾' : '▸'}</span>
-              {propsState.showIcons !== false && <span className="material-symbols-rounded text-base opacity-70">folder</span>}
+              <AppIcon name={treeOpen[n.name] ? 'expand_more' : 'chevron_right'} size={16} />
+              {propsState.showIcons !== false && <AppIcon name="folder" size={16} className="opacity-70" />}
               <span>{n.name}</span>
             </button>
             {treeOpen[n.name] && (
@@ -807,9 +817,9 @@ export const ExtendedSpecimen: React.FC<ExtendedProps> = ({
           {slides[slideIdx]}
         </div>
         <div className="flex items-center justify-between text-xs">
-          <button type="button" aria-label="Previous slide" onClick={() => setSlideIdx((s) => (s - 1 + slides.length) % slides.length)} className="px-3 py-1 rounded cursor-pointer" style={{ border: '1px solid var(--ds-border-control)' }}>← Prev</button>
+          <button type="button" aria-label="Previous slide" onClick={() => setSlideIdx((s) => (s - 1 + slides.length) % slides.length)} className="px-2.5 py-1 inline-flex items-center gap-1 rounded cursor-pointer" style={{ border: '1px solid var(--ds-border-control)' }}><AppIcon name="arrow_back" size={16} /> Prev</button>
           {propsState.showCounter !== false && <span className="font-mono-tabular">{slideIdx + 1} / {slides.length}</span>}
-          <button type="button" aria-label="Next slide" onClick={() => setSlideIdx((s) => (s + 1) % slides.length)} className="px-3 py-1 rounded cursor-pointer" style={{ border: '1px solid var(--ds-border-control)' }}>Next →</button>
+          <button type="button" aria-label="Next slide" onClick={() => setSlideIdx((s) => (s + 1) % slides.length)} className="px-2.5 py-1 inline-flex items-center gap-1 rounded cursor-pointer" style={{ border: '1px solid var(--ds-border-control)' }}>Next <AppIcon name="arrow_forward" size={16} /></button>
         </div>
       </div>
     );
@@ -834,8 +844,8 @@ export const ExtendedSpecimen: React.FC<ExtendedProps> = ({
         <span className="font-mono-tabular px-2 py-0.5 rounded-full font-semibold" style={{ backgroundColor: 'var(--ds-action-primary)', color: 'var(--ds-action-fg)' }}>
           {count > 99 ? '99+' : count}
         </span>
-        <span style={{ color: sem['color/status/warning/text'] }}>▲ Warning · Review required</span>
-        <span style={{ color: sem['color/status/error/text'] }}>✕ Error · Action blocked</span>
+        <span className="inline-flex items-center gap-1" style={{ color: sem['color/status/warning/text'] }}><AppIcon name="warning" size={16} /> Warning · Review required</span>
+        <span className="inline-flex items-center gap-1" style={{ color: sem['color/status/error/text'] }}><AppIcon name="cancel" size={16} /> Error · Action blocked</span>
       </div>
     );
   }

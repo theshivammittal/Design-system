@@ -1,18 +1,11 @@
 import React, { useRef, useState } from 'react';
 import {
-  Check,
-  ImagePlus,
-  Sparkles,
-  Trash2,
-  Type,
-  Upload,
-} from 'lucide-react';
-import {
   extractPaletteFromImage,
   ExtractedPaletteResult,
   fileToCustomFont,
   registerCustomFont,
 } from '../engine/brandUtils';
+import { AppIcon } from './ui/AppIcon';
 import type {
   BrandConfig,
   CustomFontAsset,
@@ -126,7 +119,7 @@ export const LogoAndFontsPanel: React.FC<{
               onClick={handleRemoveLogo}
               className="shell-focus h-8 px-2.5 inline-flex items-center gap-1 text-xs rounded-md border border-[var(--shell-border)] text-[var(--shell-text-muted)] hover:text-red-600 dark:hover:text-red-400"
             >
-              <Trash2 className="w-3.5 h-3.5" />
+              <AppIcon name="delete" size={16} />
               Remove
             </button>
           )}
@@ -145,7 +138,7 @@ export const LogoAndFontsPanel: React.FC<{
             </div>
           ) : (
             <div className="space-y-1.5 flex flex-col items-center">
-              <ImagePlus className="w-6 h-6 text-[var(--shell-text-muted)]" />
+              <AppIcon name="add_photo_alternate" size={24} className="text-[var(--shell-text-muted)]" />
               <span className="text-xs font-medium">{extracting ? 'Sampling pixels…' : 'Upload logo (PNG, JPG, SVG, WEBP)'}</span>
               <span className="text-[11px] text-[var(--shell-text-muted)]">Processed locally in your browser — never leaves the device</span>
             </div>
@@ -236,7 +229,7 @@ export const LogoAndFontsPanel: React.FC<{
         </label>
 
         <label className="flex items-center justify-center gap-2 h-11 px-4 rounded-lg border border-dashed border-[var(--shell-border-strong)] bg-[var(--shell-surface-subtle)]/30 hover:bg-[var(--shell-surface-subtle)]/60 transition-colors cursor-pointer text-xs font-medium">
-          <Upload className="w-4 h-4 text-[var(--shell-text-muted)]" />
+          <AppIcon name="upload" size={16} className="text-[var(--shell-text-muted)]" />
           Upload font file (.woff2, .woff, .ttf, .otf)
           <input
             ref={fontInputRef}
@@ -266,7 +259,7 @@ export const LogoAndFontsPanel: React.FC<{
               >
                 <div className="min-w-0">
                   <p className="text-xs font-semibold truncate flex items-center gap-1.5">
-                    <Type className="w-3.5 h-3.5 text-[var(--shell-text-muted)]" />
+                    <AppIcon name="text_fields" size={16} className="text-[var(--shell-text-muted)]" />
                     {f.name}
                   </p>
                   <p className="text-[11px] text-[var(--shell-text-muted)] mt-0.5">
@@ -294,7 +287,7 @@ export const LogoAndFontsPanel: React.FC<{
                     onClick={() => handleDeleteFont(f.name)}
                     className="shell-focus h-7 w-7 inline-flex items-center justify-center rounded border border-[var(--shell-border)] text-[var(--shell-text-muted)] hover:text-red-600"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <AppIcon name="delete" size={16} />
                   </button>
                 </div>
               </div>
@@ -409,7 +402,7 @@ export const TrendIntakePanel: React.FC<{
       <div className="rounded-xl border border-[var(--shell-border)] bg-[var(--shell-surface)] p-6 space-y-5">
         <div>
           <h2 className="text-sm font-semibold flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-[var(--shell-text-muted)]" />
+            <AppIcon name="auto_awesome" size={16} className="text-[var(--shell-text-muted)]" />
             Design trend intake analyzer (§16A)
           </h2>
           <p className="text-xs text-[var(--shell-text-secondary)] mt-1 max-w-2xl">
@@ -418,7 +411,7 @@ export const TrendIntakePanel: React.FC<{
         </div>
 
         <label className="flex flex-col items-center justify-center p-6 rounded-lg border border-dashed border-[var(--shell-border-strong)] bg-[var(--shell-surface-subtle)]/35 hover:bg-[var(--shell-surface-subtle)]/65 transition-colors cursor-pointer text-center">
-          <Upload className="w-5 h-5 text-[var(--shell-text-muted)] mb-1.5" />
+          <AppIcon name="upload" size={20} className="text-[var(--shell-text-muted)] mb-1.5" />
           <span className="text-xs font-medium">
             {analyzing ? 'Extracting palette & mood…' : 'Upload reference screenshot or brand board'}
           </span>
@@ -512,7 +505,7 @@ export const TrendIntakePanel: React.FC<{
                     onClick={handleApproveAndSave}
                     className="shell-focus h-9 px-4 inline-flex items-center justify-center gap-1.5 text-xs font-medium rounded-md bg-[var(--shell-accent)] text-[var(--shell-accent-fg)]"
                   >
-                    <Check className="w-3.5 h-3.5" />
+                    <AppIcon name="check" size={16} />
                     Approve & save as style preset
                   </button>
                 </div>
@@ -563,7 +556,7 @@ export const TrendIntakePanel: React.FC<{
                     onClick={() => handleDeletePreset(p.id)}
                     className="shell-focus h-8 w-8 inline-flex items-center justify-center rounded-md border border-[var(--shell-border)] text-[var(--shell-text-muted)] hover:text-red-600"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <AppIcon name="delete" size={16} />
                   </button>
                 </div>
               </div>

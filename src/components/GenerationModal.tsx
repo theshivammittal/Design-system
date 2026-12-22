@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Check, Loader2, RefreshCw, X } from 'lucide-react';
 import type { GenerationStage, ScopeManifest } from '../types/system';
+import { AppIcon } from './ui/AppIcon';
 
 interface GenerationModalProps {
   projectName: string;
@@ -163,7 +163,7 @@ export const GenerationModal: React.FC<GenerationModalProps> = ({
               aria-label="Cancel generation"
               className="shell-focus p-1.5 rounded-md text-[var(--shell-text-muted)] hover:text-[var(--shell-text)] hover:bg-[var(--shell-surface-subtle)]"
             >
-              <X className="w-4 h-4" />
+              <AppIcon name="close" size={16} />
             </button>
           )}
         </div>
@@ -183,11 +183,11 @@ export const GenerationModal: React.FC<GenerationModalProps> = ({
             <li key={stage.id} className="px-4 py-3 flex items-start gap-3">
               <span className="mt-0.5 shrink-0">
                 {stage.status === 'completed' ? (
-                  <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                  <AppIcon name="check_circle" size={16} filled className="text-emerald-600 dark:text-emerald-400" />
                 ) : stage.status === 'running' ? (
-                  <Loader2 className="w-4 h-4 animate-spin text-[var(--shell-text)]" />
+                  <AppIcon name="progress_activity" size={16} className="animate-spin text-[var(--shell-text)]" />
                 ) : stage.status === 'failed' ? (
-                  <AlertTriangle className="w-4 h-4 text-red-600 dark:text-red-400" />
+                  <AppIcon name="warning" size={16} filled className="text-red-600 dark:text-red-400" />
                 ) : (
                   <span className="block w-4 h-4 rounded-full border border-[var(--shell-border-strong)]" />
                 )}
@@ -234,7 +234,7 @@ export const GenerationModal: React.FC<GenerationModalProps> = ({
                 onClick={() => runPipeline(simulateFailure)}
                 className="shell-focus h-9 px-4 inline-flex items-center gap-1.5 text-xs font-medium rounded-md bg-[var(--shell-accent)] text-[var(--shell-accent-fg)]"
               >
-                <RefreshCw className="w-3.5 h-3.5" />
+                <AppIcon name="refresh" size={16} />
                 Retry generation
               </button>
             )}

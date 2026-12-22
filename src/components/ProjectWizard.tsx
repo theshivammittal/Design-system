@@ -1,14 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import {
-  AlertTriangle,
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  Info,
-  Plus,
-  X,
-} from 'lucide-react';
 import { CURATED_FONTS, generateTokenBundle, normalizeHex, SCALE_STEPS } from '../engine/colorEngine';
+import { AppIcon } from './ui/AppIcon';
 import { COMPONENT_REGISTRY, FEATURE_CATALOG } from '../engine/registry';
 import { diffManifests, resolveScopeManifest } from '../engine/scopeResolver';
 import type {
@@ -201,35 +193,40 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--shell-bg)] text-[var(--shell-text)]">
-      {/* Header */}
-      <header className="sticky top-0 z-20 h-16 px-5 md:px-10 flex items-center justify-between gap-4 border-b border-[var(--shell-border)] bg-[var(--shell-surface)]">
+    <div className="space-y-6 min-w-0 w-full max-w-full">
+      {/* Compact inline wizard header inside Design OS shell */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[var(--shell-border)] min-w-0">
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
             onClick={onCancel}
-            aria-label="Back to projects"
-            className="shell-focus h-8 w-8 inline-flex items-center justify-center rounded-md text-[var(--shell-text-secondary)] hover:text-[var(--shell-text)] hover:bg-[var(--shell-surface-subtle)]"
+            aria-label="Back to Create Design System"
+            className="shell-focus h-8 w-8 inline-flex items-center justify-center rounded-md border border-[var(--shell-border)] bg-[var(--shell-surface)] text-[var(--shell-text-secondary)] hover:text-[var(--shell-text)] hover:bg-[var(--shell-surface-subtle)] cursor-pointer shrink-0"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <AppIcon name="arrow_back" size={16} />
           </button>
-          <span className="text-sm font-semibold truncate">
-            {mode === 'create' ? 'New design system project' : `Edit scope — ${brief.name}`}
-          </span>
+          <div className="min-w-0">
+            <h1 className="text-lg font-semibold tracking-tight text-[var(--shell-text)] truncate">
+              {mode === 'create' ? 'New design system' : `Edit scope — ${brief.name}`}
+            </h1>
+            <p className="text-xs text-[var(--shell-text-muted)] font-mono-tabular">
+              Step {step + 1} of {STEPS.length} · {STEPS[step]}
+            </p>
+          </div>
         </div>
 
-        <ol className="hidden lg:flex items-center gap-5 text-xs">
+        <ol className="flex items-center gap-4 overflow-x-auto no-scrollbar text-xs min-w-0 max-w-full pb-1">
           {STEPS.map((label, idx) => (
-            <li key={label}>
+            <li key={label} className="shrink-0">
               <button
                 type="button"
                 onClick={() => goTo(idx)}
-                className={`shell-focus whitespace-nowrap transition-colors ${
+                className={`shell-focus whitespace-nowrap transition-colors pb-1 border-b-2 cursor-pointer ${
                   idx === step
-                    ? 'font-semibold text-[var(--shell-text)] underline underline-offset-[6px]'
+                    ? 'font-semibold text-[var(--shell-text)] border-[var(--shell-accent)]'
                     : idx < step
-                    ? 'text-[var(--shell-text-secondary)] hover:text-[var(--shell-text)]'
-                    : 'text-[var(--shell-text-muted)]'
+                    ? 'text-[var(--shell-text-secondary)] border-transparent hover:text-[var(--shell-text)]'
+                    : 'text-[var(--shell-text-muted)] border-transparent'
                 }`}
               >
                 {idx + 1}. {label}
@@ -237,16 +234,12 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
             </li>
           ))}
         </ol>
+      </div>
 
-        <span className="text-xs font-mono-tabular text-[var(--shell-text-muted)] whitespace-nowrap shrink-0">
-          Step {step + 1} / {STEPS.length}
-        </span>
-      </header>
-
-      <main className="flex-1 w-full max-w-[1040px] mx-auto px-5 md:px-10 py-8">
+      <div className="w-full max-w-[1040px] mx-auto min-w-0">
         {/* Step 0: Project details */}
         {step === 0 && (
-          <section className="bg-[var(--shell-surface)] border border-[var(--shell-border)] rounded-xl p-6 md:p-8">
+          <section className="bg-[var(--shell-surface)] border border-[var(--shell-border)] rounded-xl p-5 sm:p-6 md:p-8 min-w-0">
             <h1 className="text-xl font-semibold tracking-tight">Project brief</h1>
             <p className="mt-1 text-sm text-[var(--shell-text-secondary)]">
               Name your project and capture context. Each generated design system is completely isolated from other projects.
@@ -346,7 +339,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                   >
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-semibold text-[var(--shell-text)]">{pt.title}</span>
-                      {selected && <Check className="w-4 h-4 text-[var(--shell-text)]" />}
+                      {selected && <AppIcon name="check" size={16} className="text-[var(--shell-text)]" />}
                     </div>
                     <p className="mt-1.5 text-xs text-[var(--shell-text-secondary)] leading-relaxed">{pt.summary}</p>
                     <p className="mt-2 pt-2 border-t border-[var(--shell-border)] text-[11px] text-[var(--shell-text-muted)]">
@@ -452,7 +445,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-semibold text-[var(--shell-text)]">{feat.label}</span>
-                      {active && <Check className="w-3.5 h-3.5 text-[var(--shell-text)] shrink-0" />}
+                      {active && <AppIcon name="check" size={16} className="text-[var(--shell-text)] shrink-0" />}
                     </div>
                     <p className="mt-1 text-[11px] text-[var(--shell-text-muted)] leading-relaxed">
                       {feat.description}
@@ -490,7 +483,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                   onClick={addUnknownFeature}
                   className="shell-focus h-9 px-3 inline-flex items-center gap-1 text-xs font-medium rounded-md border border-[var(--shell-border-strong)] text-[var(--shell-text)] hover:bg-[var(--shell-surface-subtle)]"
                 >
-                  <Plus className="w-3.5 h-3.5" />
+                  <AppIcon name="add" size={16} />
                   Add
                 </button>
               </div>
@@ -512,7 +505,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                           }))
                         }
                       >
-                        <X className="w-3 h-3" />
+                        <AppIcon name="close" size={16} />
                       </button>
                     </span>
                   ))}
@@ -559,13 +552,13 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                   {hexError && <p role="alert" className="mt-1.5 text-xs text-red-600 dark:text-red-400">{hexError}</p>}
                   {tokens.meta.primaryWarning && (
                     <p className="mt-2 text-xs text-amber-700 dark:text-amber-300 flex items-start gap-1.5">
-                      <Info className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                      <AppIcon name="info" size={16} className="shrink-0 mt-0.5" />
                       <span>{tokens.meta.primaryWarning}</span>
                     </p>
                   )}
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label htmlFor="wiz-heading-font" className="block text-xs font-medium text-[var(--shell-text-secondary)] mb-1.5">
                       Heading font
@@ -594,7 +587,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label htmlFor="wiz-corner" className="block text-xs font-medium text-[var(--shell-text-secondary)] mb-1.5">
                       Corner style
@@ -629,7 +622,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label htmlFor="wiz-style" className="block text-xs font-medium text-[var(--shell-text-secondary)] mb-1.5">
                       Visual style preset
@@ -695,24 +688,26 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs font-semibold text-[var(--shell-text)]">Generated primary OKLCH ramp</span>
                     <span className="text-xs font-mono-tabular text-[var(--shell-text-muted)]">
-                      AA pass rate: {tokens.meta.passRate}%
+                      Color pair checks: {tokens.meta.passRate}%
                     </span>
                   </div>
-                  <div className="grid grid-cols-11 rounded-lg overflow-hidden border border-[var(--shell-border)]">
-                    {SCALE_STEPS.map((s) => (
-                      <div key={s} title={`${s}: ${tokens.primitives.primary[s]}`}>
-                        <div className="h-12" style={{ backgroundColor: tokens.primitives.primary[s] }} />
-                        <div className="py-1 text-center text-[10px] font-mono-tabular bg-[var(--shell-surface)] text-[var(--shell-text-muted)]">
-                          {s}
-                          {s === tokens.meta.lockedPrimaryStep ? '*' : ''}
+                  <div className="overflow-x-auto no-scrollbar rounded-lg border border-[var(--shell-border)]">
+                    <div className="grid grid-cols-11 min-w-[480px]">
+                      {SCALE_STEPS.map((s) => (
+                        <div key={s} title={`${s}: ${tokens.primitives.primary[s]}`}>
+                          <div className="h-12" style={{ backgroundColor: tokens.primitives.primary[s] }} />
+                          <div className="py-1 text-center text-[10px] font-mono-tabular bg-[var(--shell-surface)] text-[var(--shell-text-muted)]">
+                            {s}
+                            {s === tokens.meta.lockedPrimaryStep ? '*' : ''}
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
                   </div>
                 </div>
 
                 {/* Live contrast paired specimen */}
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {(['light', 'dark'] as const).map((tm) => {
                     const sem = tokens.semantic[tm];
                     return (
@@ -812,7 +807,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
             </div>
 
             {/* Scope tabs */}
-            <div className="flex items-center gap-6 border-b border-[var(--shell-border)] text-xs font-medium">
+            <div className="flex items-center gap-6 border-b border-[var(--shell-border)] text-xs font-medium overflow-x-auto no-scrollbar max-w-full">
               {([
                 { id: 'included', label: `Included (${manifest.included.length})` },
                 { id: 'excluded', label: `Excluded (${manifest.excluded.length})` },
@@ -850,8 +845,10 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                       }`}
                     >
                       <div className="flex items-start gap-3">
-                        <AlertTriangle
-                          className={`w-4 h-4 mt-0.5 shrink-0 ${
+                        <AppIcon
+                          name="warning"
+                          size={16}
+                          className={`mt-0.5 shrink-0 ${
                             conflict.severity === 'error' ? 'text-red-600 dark:text-red-400' : 'text-amber-600 dark:text-amber-400'
                           }`}
                         />
@@ -982,7 +979,7 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
             onClick={() => (step === 0 ? onCancel() : goTo(step - 1))}
             className="shell-focus h-10 px-4 inline-flex items-center gap-1.5 text-xs font-medium rounded-md border border-[var(--shell-border-strong)] text-[var(--shell-text)] hover:bg-[var(--shell-surface-subtle)]"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
+            <AppIcon name="arrow_back" size={16} />
             {step === 0 ? 'Cancel' : 'Back'}
           </button>
 
@@ -993,10 +990,10 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
               className="shell-focus h-10 px-5 inline-flex items-center gap-1.5 text-xs font-medium rounded-md bg-[var(--shell-accent)] text-[var(--shell-accent-fg)] hover:opacity-90"
             >
               Continue to {STEPS[step + 1]}
-              <ArrowRight className="w-3.5 h-3.5" />
+              <AppIcon name="arrow_forward" size={16} />
             </button>
           ) : (
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center justify-end gap-3 min-w-0">
               {blockingConflicts.length > 0 && (
                 <button
                   type="button"
@@ -1010,15 +1007,15 @@ export const ProjectWizard: React.FC<ProjectWizardProps> = ({
                 type="button"
                 disabled={blockingConflicts.length > 0 || manifest.included.length === 0}
                 onClick={() => onApproveAndGenerate(brief, brand, manifest)}
-                className="shell-focus h-10 px-5 inline-flex items-center gap-1.5 text-xs font-medium rounded-md bg-[var(--shell-accent)] text-[var(--shell-accent-fg)] hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
+                className="shell-focus h-10 px-5 inline-flex items-center gap-1.5 text-xs font-medium rounded-md bg-[var(--shell-accent)] text-[var(--shell-accent-fg)] hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
               >
                 Approve scope & generate system
-                <ArrowRight className="w-3.5 h-3.5" />
+                <AppIcon name="arrow_forward" size={16} />
               </button>
             </div>
           )}
         </div>
-      </main>
+      </div>
     </div>
   );
 };

@@ -1,21 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import {
-  AlertTriangle,
-  ArrowRight,
-  Check,
-  CheckCircle2,
-  Copy,
-  Download,
-  FileArchive,
-  FileCode2,
-  FileJson,
-  FileText,
-  Layers,
-  Play,
-  RotateCcw,
-  SlidersHorizontal,
-} from 'lucide-react';
 import { runAcceptanceTests } from '../engine/acceptanceTests';
+import { AppIcon } from './ui/AppIcon';
 import { CURATED_FONTS, normalizeHex, SCALE_STEPS } from '../engine/colorEngine';
 import {
   downloadTextFile,
@@ -64,45 +49,25 @@ export const ProjectOverviewView: React.FC<{
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[var(--shell-border)]">
-        <div>
-          <p className="text-xs text-[var(--shell-text-muted)]">
-            {project.brief.client || 'Internal'} · Version {activeVersion?.versionNumber ?? '1.0.0'} · Rev {project.revision}
-            {project.hasUnsavedDraft ? ' · Draft changes pending' : ''}
-          </p>
-          <h1 className="text-2xl md:text-[28px] font-semibold tracking-tight mt-1">{project.brief.name}</h1>
-          <p className="text-sm text-[var(--shell-text-secondary)] mt-1.5 max-w-2xl">
-            {project.brief.description || project.brief.productBrief || 'Isolated project design system workspace.'}
-          </p>
-        </div>
-        <div className="flex items-center gap-2.5 shrink-0">
-          <button
-            type="button"
-            onClick={onEditScope}
-            className="shell-focus h-9 px-3.5 inline-flex items-center gap-1.5 text-xs font-medium rounded-md border border-[var(--shell-border-strong)] bg-[var(--shell-surface)] hover:bg-[var(--shell-surface-subtle)]"
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5" />
-            Edit scope
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('export')}
-            className="shell-focus h-9 px-4 inline-flex items-center gap-1.5 text-xs font-medium rounded-md bg-[var(--shell-accent)] text-[var(--shell-accent-fg)] hover:opacity-90"
-          >
-            Export handoff
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-[var(--shell-border)]">
+        <p className="text-sm text-[var(--shell-text-secondary)] max-w-2xl leading-relaxed">
+          {project.brief.description || project.brief.productBrief || 'Isolated project design system workspace.'}
+        </p>
+        <div className="flex items-center gap-2 shrink-0 text-xs text-[var(--shell-text-muted)] font-mono-tabular">
+          <span>Rev {project.revision}</span>
+          <span>·</span>
+          <span>{project.manifest.deterministicHash}</span>
         </div>
       </div>
 
       {/* Key metrics strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
         {[
           { label: 'Target Platforms', value: project.manifest.platforms.map((p) => p[0].toUpperCase() + p.slice(1)).join(' + '), sub: project.manifest.mobileOS ? `OS: ${project.manifest.mobileOS}` : `${project.manifest.webViewports.length} viewports` },
           { label: 'Approved Components', value: String(project.manifest.countsByPlatform.total), sub: `${project.manifest.countsByPlatform.excluded} excluded` },
           { label: 'Shared vs Specific', value: `${project.manifest.countsByPlatform.shared}`, sub: `${project.manifest.countsByPlatform.webOnly} web · ${project.manifest.countsByPlatform.mobileOnly} mobile` },
           { label: 'Resolved Tokens', value: String(project.manifest.resolvedTokenIds.length), sub: `Hash ${project.manifest.deterministicHash}` },
-          { label: 'AA Contrast Pass', value: `${tokens.meta.passRate}%`, sub: `${project.brand.themes.length} theme mode(s)` },
+          { label: 'Color Pair Checks', value: `${tokens.meta.passRate}%`, sub: `Token pairs only · ${project.brand.themes.length} mode(s)` },
         ].map((stat) => (
           <div key={stat.label} className="p-4 rounded-xl border border-[var(--shell-border)] bg-[var(--shell-surface)]">
             <p className="text-xs text-[var(--shell-text-muted)]">{stat.label}</p>
@@ -396,17 +361,20 @@ export const ThemeEditorView: React.FC<{
                 <span className="font-semibold">{row.name}</span>
                 {row.lock && <span className="text-[var(--shell-text-muted)]">Exact HEX locked at {row.lock}</span>}
               </div>
-              <div className="grid grid-cols-6 sm:grid-cols-11 gap-1.5">
+              <div
+                className="grid gap-2.5"
+                style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(78px, 1fr))' }}
+              >
                 {SCALE_STEPS.map((st) => (
-                  <div key={st}>
+                  <div key={st} className="min-w-0">
                     <div
-                      className="h-10 rounded"
+                      className="h-11 rounded-md"
                       style={{ backgroundColor: row.scale[st], border: '1px solid rgba(128,128,128,0.18)' }}
                       title={`${st}: ${row.scale[st]}`}
                     />
-                    <div className="mt-1 text-[10px] font-mono-tabular text-[var(--shell-text-muted)] leading-tight">
-                      <span className="block font-medium text-[var(--shell-text)]">{st}{row.lock === st ? '*' : ''}</span>
-                      <span className="block truncate">{row.scale[st]}</span>
+                    <div className="mt-1.5 text-[10px] font-mono-tabular text-[var(--shell-text-muted)] leading-tight">
+                      <span className="block font-semibold text-[var(--shell-text)]">{st}{row.lock === st ? '*' : ''}</span>
+                      <span className="block uppercase truncate">{row.scale[st]}</span>
                     </div>
                   </div>
                 ))}
@@ -569,7 +537,7 @@ export const VersionsView: React.FC<{
                   onClick={() => onRestoreVersion(ver.id)}
                   className="shell-focus self-start sm:self-center h-8 px-3 inline-flex items-center gap-1.5 text-xs font-medium rounded-md border border-[var(--shell-border-strong)] hover:bg-[var(--shell-surface-subtle)] whitespace-nowrap"
                 >
-                  <RotateCcw className="w-3.5 h-3.5" />
+                  <AppIcon name="restart_alt" size={16} />
                   Restore as draft
                 </button>
               )}
@@ -701,7 +669,7 @@ export const ExportCenterView: React.FC<{ project: Project }> = ({ project }) =>
       title: 'PDF Specification',
       ext: '.pdf',
       desc: 'Formatted A4 document with visual color ramps, typography, inventory, and WCAG AA audit.',
-      icon: <FileText className="w-4 h-4" />,
+      icon: <AppIcon name="description" size={16} />,
       actionLabel: busyAction === 'pdf' ? 'Generating…' : 'Download PDF',
       onClick: handleDownloadPdf,
       busy: busyAction === 'pdf',
@@ -712,7 +680,7 @@ export const ExportCenterView: React.FC<{ project: Project }> = ({ project }) =>
       title: 'JSON Token Handoff',
       ext: '.json',
       desc: '5-collection uds.figma-handoff.v1 manifest with Primitive, Semantic, Device & Density tokens.',
-      icon: <FileJson className="w-4 h-4" />,
+      icon: <AppIcon name="data_object" size={16} />,
       actionLabel: 'Download JSON',
       onClick: handleDownloadJson,
       busy: false,
@@ -723,7 +691,7 @@ export const ExportCenterView: React.FC<{ project: Project }> = ({ project }) =>
       title: 'Markdown Report',
       ext: '.md',
       desc: 'Clean project documentation with component table and contrast verification results.',
-      icon: <FileCode2 className="w-4 h-4" />,
+      icon: <AppIcon name="code" size={16} />,
       actionLabel: 'Download MD',
       onClick: handleDownloadMarkdown,
       busy: false,
@@ -734,7 +702,7 @@ export const ExportCenterView: React.FC<{ project: Project }> = ({ project }) =>
       title: 'Figma Vector Sheet',
       ext: '.svg',
       desc: 'Drag & drop directly onto any Figma canvas — no plugin needed. Editable swatches & cards.',
-      icon: <Layers className="w-4 h-4" />,
+      icon: <AppIcon name="layers" size={16} />,
       actionLabel: 'Download SVG',
       onClick: handleDownloadSvg,
       busy: false,
@@ -745,7 +713,7 @@ export const ExportCenterView: React.FC<{ project: Project }> = ({ project }) =>
       title: 'M3-Style Figma Kit Plugin',
       ext: '.zip',
       desc: 'Builds 5 pages in Figma Desktop: Cover, Foundations, bound Variables, Styles & real Variant ComponentSets (Button 30x, Text Field 5x, Switch, Badge, Alert).',
-      icon: <Layers className="w-4 h-4" />,
+      icon: <AppIcon name="layers" size={16} />,
       actionLabel: busyAction === 'figma-plugin' ? 'Packaging…' : 'Download Kit Plugin',
       onClick: handleDownloadFigmaPlugin,
       busy: busyAction === 'figma-plugin',
@@ -756,7 +724,7 @@ export const ExportCenterView: React.FC<{ project: Project }> = ({ project }) =>
       title: 'Complete System ZIP',
       ext: '.zip',
       desc: `Full code handoff: tokens, docs, starter React .tsx files${hasMobile ? ', SwiftUI & Compose' : ''}.`,
-      icon: <FileArchive className="w-4 h-4" />,
+      icon: <AppIcon name="folder_zip" size={16} />,
       actionLabel: busyAction === 'system-zip' ? 'Bundling…' : 'Download ZIP',
       onClick: handleDownloadZip,
       busy: busyAction === 'system-zip',
@@ -778,7 +746,7 @@ export const ExportCenterView: React.FC<{ project: Project }> = ({ project }) =>
           onClick={handleDownloadMasterDoc}
           className="shell-focus self-start sm:self-center h-9 px-3.5 inline-flex items-center gap-1.5 text-xs font-medium rounded-md border border-[var(--shell-border-strong)] bg-[var(--shell-surface)] hover:bg-[var(--shell-surface-subtle)] whitespace-nowrap"
         >
-          <FileText className="w-3.5 h-3.5" />
+          <AppIcon name="description" size={16} />
           Download master doc (.md)
         </button>
       </div>
@@ -819,7 +787,7 @@ export const ExportCenterView: React.FC<{ project: Project }> = ({ project }) =>
                   : 'border border-[var(--shell-border-strong)] bg-[var(--shell-surface)] hover:bg-[var(--shell-surface-subtle)]'
               }`}
             >
-              <Download className="w-3.5 h-3.5" />
+              <AppIcon name="download" size={16} />
               {card.actionLabel}
             </button>
           </div>
@@ -934,7 +902,7 @@ export const ExportCenterView: React.FC<{ project: Project }> = ({ project }) =>
               onClick={handleCopy}
               className="shell-focus h-9 px-3 inline-flex items-center gap-1.5 text-xs font-medium rounded-md border border-[var(--shell-border-strong)] bg-[var(--shell-surface)] hover:bg-[var(--shell-surface-subtle)]"
             >
-              {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              <AppIcon name={copied ? 'check' : 'content_copy'} size={16} />
               {copied ? 'Copied' : 'Copy'}
             </button>
             <button
@@ -942,7 +910,7 @@ export const ExportCenterView: React.FC<{ project: Project }> = ({ project }) =>
               onClick={() => downloadTextFile(exportObj.content, exportObj.filename, exportObj.mime)}
               className="shell-focus h-9 px-3.5 inline-flex items-center gap-1.5 text-xs font-medium rounded-md border border-[var(--shell-border-strong)] bg-[var(--shell-surface)] hover:bg-[var(--shell-surface-subtle)]"
             >
-              <Download className="w-3.5 h-3.5" />
+              <AppIcon name="download" size={16} />
               Download selected
             </button>
           </div>
@@ -1006,7 +974,7 @@ export const SettingsQaView: React.FC<{
             onClick={() => setResults(runAcceptanceTests(project))}
             className="shell-focus h-9 px-4 inline-flex items-center gap-1.5 text-xs font-medium rounded-md bg-[var(--shell-accent)] text-[var(--shell-accent-fg)]"
           >
-            <Play className="w-3.5 h-3.5" />
+            <AppIcon name="play_arrow" size={16} />
             Re-run tests
           </button>
         </div>
@@ -1021,9 +989,9 @@ export const SettingsQaView: React.FC<{
           <div key={r.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start gap-3">
               {r.status === 'pass' ? (
-                <CheckCircle2 className="w-4 h-4 mt-0.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <AppIcon name="check_circle" size={16} className="mt-0.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
               ) : r.status === 'fail' ? (
-                <AlertTriangle className="w-4 h-4 mt-0.5 text-red-600 dark:text-red-400 shrink-0" />
+                <AppIcon name="warning" size={16} className="mt-0.5 text-red-600 dark:text-red-400 shrink-0" />
               ) : (
                 <span className="w-4 h-4 mt-0.5 rounded-full border border-[var(--shell-border-strong)] shrink-0" />
               )}
