@@ -22,6 +22,14 @@ interface DesignOsShellProps {
   resolvedTheme: 'light' | 'dark';
   projects: Project[];
   workspace?: WorkspaceStoreState;
+  authEmail?: string;
+  authPhotoUrl?: string;
+  canPublish?: boolean;
+  isPublished?: boolean;
+  hasUnpublishedChanges?: boolean;
+  onOpenPublish?: () => void;
+  onViewPortfolio?: () => void;
+  onSignOut?: () => void;
   onNavigateModule: (moduleId: TopModuleId) => void;
   onOpenLibraryItem: (componentId: string) => void;
   onOpenGeneratorProject: (projectId: string) => void;
@@ -38,6 +46,14 @@ export const DesignOsShell: React.FC<DesignOsShellProps> = ({
   resolvedTheme,
   projects,
   workspace,
+  authEmail,
+  authPhotoUrl,
+  canPublish = false,
+  isPublished = false,
+  hasUnpublishedChanges = false,
+  onOpenPublish,
+  onViewPortfolio,
+  onSignOut,
   onNavigateModule,
   onOpenLibraryItem,
   onOpenGeneratorProject,
@@ -244,6 +260,10 @@ export const DesignOsShell: React.FC<DesignOsShellProps> = ({
     .slice(0, 2)
     .map((p) => p[0]?.toUpperCase())
     .join('') || 'SM';
+
+  const safeAuthPhoto =
+    authPhotoUrl && authPhotoUrl.startsWith('https://') ? authPhotoUrl : undefined;
+  const resolvedAvatarUrl = preferences.ownerAvatarDataUrl || safeAuthPhoto;
 
   const renderSidebarNav = (isDrawer: boolean) => {
     const isCompact = !isDrawer && collapsed;
@@ -609,6 +629,50 @@ export const DesignOsShell: React.FC<DesignOsShellProps> = ({
               )}
             </div>
 
+            {/* Global Publish Button (visible from every studio page for owner) */}
+            {canPublish && onOpenPublish ? (
+              <button
+                type="button"
+                onClick={onOpenPublish}
+                title={
+                  !isPublished
+                    ? 'Publish your portfolio website'
+                    : hasUnpublishedChanges
+                    ? 'You have unpublished edits — click to update live site'
+                    : 'Portfolio is live and up to date'
+                }
+                className={`shell-focus h-8 px-3 rounded-md inline-flex items-center gap-1.5 text-xs font-medium transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                  !isPublished || hasUnpublishedChanges
+                    ? 'bg-[var(--shell-accent)] text-[var(--shell-accent-fg)] hover:opacity-90'
+                    : 'border border-[var(--shell-border)] bg-[var(--shell-surface)] text-[var(--shell-text)] hover:bg-[var(--shell-surface-subtle)]'
+                }`}
+              >
+                <span
+                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                    !isPublished
+                      ? 'bg-current opacity-60'
+                      : hasUnpublishedChanges
+                      ? 'bg-amber-400'
+                      : 'bg-emerald-500'
+                  }`}
+                  aria-hidden="true"
+                />
+                <span className="hidden sm:inline">
+                  {!isPublished ? 'Publish' : hasUnpublishedChanges ? 'Publish' : 'Published'}
+                </span>
+                <AppIcon name="public" size={16} className="sm:hidden" />
+              </button>
+            ) : onViewPortfolio ? (
+              <button
+                type="button"
+                onClick={onViewPortfolio}
+                className="shell-focus h-8 px-3 rounded-md border border-[var(--shell-border)] bg-[var(--shell-surface)] text-xs font-medium text-[var(--shell-text-secondary)] hover:text-[var(--shell-text)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <AppIcon name="public" size={16} />
+                <span className="hidden sm:inline">Portfolio</span>
+              </button>
+            ) : null}
+
             {/* Appearance Menu (Light / Dark / System) */}
             <div ref={appearanceRef} className="relative">
               <button
@@ -668,10 +732,11 @@ export const DesignOsShell: React.FC<DesignOsShellProps> = ({
                 title={`${preferences.ownerName} — ${preferences.ownerRole}`}
                 className="shell-focus h-8 pl-1 pr-2 rounded-full border border-[var(--shell-border)] hover:border-[var(--shell-border-strong)] bg-[var(--shell-surface)] hover:bg-[var(--shell-surface-subtle)] inline-flex items-center gap-2 transition-colors cursor-pointer"
               >
-                {preferences.ownerAvatarDataUrl ? (
+                {resolvedAvatarUrl ? (
                   <img
-                    src={preferences.ownerAvatarDataUrl}
+                    src={resolvedAvatarUrl}
                     alt={preferences.ownerName}
+                    referrerPolicy="no-referrer"
                     className="w-6 h-6 rounded-full object-cover shrink-0 border border-[var(--shell-border)]"
                   />
                 ) : (
@@ -694,13 +759,14 @@ export const DesignOsShell: React.FC<DesignOsShellProps> = ({
                 <div
                   role="menu"
                   aria-label="Profile menu"
-                  className="absolute right-0 mt-1.5 w-60 rounded-lg border border-[var(--shell-border)] bg-[var(--shell-surface)] shadow-xl p-1.5 z-50 text-xs"
+                  className="absolute right-0 mt-1.5 w-64 rounded-lg border border-[var(--shell-border)] bg-[var(--shell-surface)] shadow-xl p-1.5 z-50 text-xs"
                 >
                   <div className="px-2.5 py-2.5 border-b border-[var(--shell-border)] mb-1 flex items-center gap-2.5">
-                    {preferences.ownerAvatarDataUrl ? (
+                    {resolvedAvatarUrl ? (
                       <img
-                        src={preferences.ownerAvatarDataUrl}
+                        src={resolvedAvatarUrl}
                         alt={preferences.ownerName}
+                        referrerPolicy="no-referrer"
                         className="w-9 h-9 rounded-full object-cover shrink-0 border border-[var(--shell-border)]"
                       />
                     ) : (
@@ -713,8 +779,27 @@ export const DesignOsShell: React.FC<DesignOsShellProps> = ({
                       <p className="text-[11px] text-[var(--shell-text-muted)] truncate mt-0.5">
                         {preferences.ownerRole}
                       </p>
+                      {authEmail && (
+                        <p className="text-[10px] text-[var(--shell-text-muted)] truncate mt-0.5">
+                          {authEmail}
+                        </p>
+                      )}
                     </div>
                   </div>
+                  {onViewPortfolio && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setAccountMenuOpen(false);
+                        onViewPortfolio();
+                      }}
+                      className="w-full px-2.5 py-1.5 rounded-md flex items-center gap-2 text-[var(--shell-text-secondary)] hover:text-[var(--shell-text)] hover:bg-[var(--shell-surface-subtle)] cursor-pointer"
+                    >
+                      <AppIcon name="public" size={16} />
+                      View portfolio site
+                    </button>
+                  )}
                   <button
                     type="button"
                     role="menuitem"
@@ -739,6 +824,23 @@ export const DesignOsShell: React.FC<DesignOsShellProps> = ({
                     <AppIcon name="lock" size={16} />
                     Access controls
                   </button>
+                  {onSignOut && (
+                    <>
+                      <div className="my-1 h-px bg-[var(--shell-border)]" />
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setAccountMenuOpen(false);
+                          onSignOut();
+                        }}
+                        className="w-full px-2.5 py-1.5 rounded-md flex items-center gap-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer"
+                      >
+                        <AppIcon name="logout" size={16} />
+                        Sign out
+                      </button>
+                    </>
+                  )}
                 </div>
               )}
             </div>

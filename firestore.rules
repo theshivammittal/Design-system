@@ -1,0 +1,183 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net — default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Shared Security Primitives
+    // -------------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdminEmail() {
+      return isVerifiedEmail() && request.auth.token.email == 'theshivammittal@gmail.com';
+    }
+
+    function isAdmin() {
+      return isAdminEmail() || (
+        isVerifiedEmail() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOptionalStringMax(data, key, maxLen) {
+      return !(key in data) || (
+        data[key] is string &&
+        data[key].size() <= maxLen
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // Validation Blueprint: UserProfile (synced with firebase-blueprint.json)
+    // -------------------------------------------------------------------------
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'role', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 100
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 254
+        && isOptionalStringMax(data, 'photoURL', 2048)
+        && data.role in ['member', 'owner']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Validation Blueprint: PublishedPortfolio (synced with firebase-blueprint.json)
+    // -------------------------------------------------------------------------
+    function isValidPublishedPortfolio(data) {
+      return data.keys().hasAll([
+          'id', 'version', 'ownerUid', 'ownerName', 'ownerRole',
+          'headline', 'accent', 'defaultTheme', 'contentHash',
+          'payloadJson', 'publishedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'version', 'ownerUid', 'ownerName', 'ownerRole',
+          'headline', 'accent', 'defaultTheme', 'contentHash',
+          'payloadJson', 'publishedAt'
+        ])
+        && data.id == 'live'
+        && data.version is int
+        && data.version >= 1
+        && data.ownerUid is string
+        && data.ownerUid.size() >= 1
+        && data.ownerUid.size() <= 128
+        && data.ownerUid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerName is string
+        && data.ownerName.size() >= 1
+        && data.ownerName.size() <= 100
+        && data.ownerRole is string
+        && data.ownerRole.size() <= 120
+        && data.headline is string
+        && data.headline.size() <= 200
+        && data.accent in ['neutral', 'slate', 'blue', 'indigo', 'emerald']
+        && data.defaultTheme in ['light', 'dark', 'system']
+        && data.contentHash is string
+        && data.contentHash.size() >= 1
+        && data.contentHash.size() <= 128
+        && data.payloadJson is string
+        && data.payloadJson.size() >= 2
+        && data.payloadJson.size() <= 850000
+        && data.publishedAt is timestamp;
+    }
+
+    // Closed server-managed admin allowlist
+    match /admins/{adminId} {
+      allow read, write: if false;
+    }
+
+    // Private per-user profile documents (PII strictly owner/admin only)
+    match /users/{userId} {
+      allow get: if isSignedIn()
+        && isValidId(userId)
+        && (request.auth.uid == userId || isAdmin());
+
+      allow list: if isSignedIn() && isAdmin();
+
+      allow create: if isSignedIn()
+        && isVerifiedEmail()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().email == request.auth.token.email
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (incoming().role == 'member' || (isAdminEmail() && incoming().role == 'owner'));
+
+      allow update: if isSignedIn()
+        && isVerifiedEmail()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (request.auth.uid == userId
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt']))
+          || (isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'role', 'updatedAt']))
+        );
+
+      allow delete: if isSignedIn()
+        && isValidId(userId)
+        && isAdmin();
+    }
+
+    // Public read-only live portfolio snapshot (strictly single 'live' doc, owner/admin write)
+    match /publicPortfolio/{docId} {
+      allow get: if docId == 'live';
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isVerifiedEmail()
+        && isAdmin()
+        && docId == 'live'
+        && isValidPublishedPortfolio(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().publishedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isVerifiedEmail()
+        && isAdmin()
+        && docId == 'live'
+        && isValidPublishedPortfolio(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().publishedAt == request.time
+        && incoming().version >= existing().version;
+
+      allow delete: if isSignedIn()
+        && isVerifiedEmail()
+        && isAdmin()
+        && docId == 'live';
+    }
+  }
+}

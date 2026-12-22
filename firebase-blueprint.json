@@ -1,0 +1,146 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated user profile stored per Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document path ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name shown in the Design OS shell.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified account email (PII, owner/admin access only).",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Optional profile avatar URL from the identity provider.",
+          "maxLength": 2048
+        },
+        "role": {
+          "type": "string",
+          "description": "Workspace access role. Only the verified owner email may initialize owner role.",
+          "enum": ["member", "owner"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned creation timestamp (immutable)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned last updated timestamp."
+        }
+      },
+      "required": ["uid", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "PublishedPortfolio": {
+      "title": "PublishedPortfolio",
+      "description": "Public read-only snapshot of the owner's portfolio website published from Design OS. Strictly curated by the owner; excludes private drafts unless explicitly selected.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Fixed document identifier ('live').",
+          "enum": ["live"]
+        },
+        "version": {
+          "type": "integer",
+          "description": "Monotonically increasing publish version number.",
+          "minimum": 1
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "Verified owner UID who published this snapshot.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerName": {
+          "type": "string",
+          "description": "Public display name shown on the portfolio website.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "ownerRole": {
+          "type": "string",
+          "description": "Public role/title shown on the portfolio website.",
+          "maxLength": 120
+        },
+        "headline": {
+          "type": "string",
+          "description": "Hero headline for the published portfolio.",
+          "maxLength": 200
+        },
+        "accent": {
+          "type": "string",
+          "description": "Accent preset ID matching Design OS presets.",
+          "enum": ["neutral", "slate", "blue", "indigo", "emerald"]
+        },
+        "defaultTheme": {
+          "type": "string",
+          "description": "Default visitor theme.",
+          "enum": ["light", "dark", "system"]
+        },
+        "contentHash": {
+          "type": "string",
+          "description": "Client-computed fingerprint of published snapshot contents.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "payloadJson": {
+          "type": "string",
+          "description": "Serialized sanitized portfolio content JSON (profile, projects, apps, design systems, skills, workflows, knowledge, resources). Bounded under Firestore 1 MiB document limit.",
+          "minLength": 2,
+          "maxLength": 850000
+        },
+        "publishedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned timestamp of the latest publish action."
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "ownerUid",
+        "ownerName",
+        "ownerRole",
+        "headline",
+        "accent",
+        "defaultTheme",
+        "contentHash",
+        "payloadJson",
+        "publishedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private per-user profile documents accessible only to the owning verified user or verified workspace owner."
+    },
+    "/publicPortfolio/{docId}": {
+      "schema": {
+        "$ref": "#/entities/PublishedPortfolio"
+      },
+      "description": "Single public read-only live portfolio snapshot at docId 'live'. Writable and deletable only by the verified owner/admin."
+    }
+  }
+}

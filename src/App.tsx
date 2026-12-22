@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DesignOsShell, type BreadcrumbItem } from './components/DesignOsShell';
 import { GenerationModal } from './components/GenerationModal';
+import { LoginView } from './components/LoginView';
 import { MasterLibraryView } from './components/MasterLibraryView';
 import { ActivityView, OverviewView, SkeletalModuleView } from './components/ModuleViews';
 import { ProjectsDashboard } from './components/ProjectsDashboard';
 import { ProjectWizard } from './components/ProjectWizard';
 import { ProjectWorkspace } from './components/ProjectWorkspace';
+import { PublicPortfolioView } from './components/PublicPortfolioView';
+import { PublishModal } from './components/PublishModal';
 import { SettingsView } from './components/SettingsView';
+import { useAuth } from './contexts/AuthContext';
 import { AiStudioView } from './components/phase3/AiStudioView';
 import { KnowledgeBridgeView } from './components/phase3/KnowledgeBridgeView';
 import { ResourcesBridgeView } from './components/phase3/ResourcesBridgeView';
@@ -25,6 +29,15 @@ import {
   PHASE_4_BUNDLE_URL,
   PHASE_4_COLLECTION_ID,
 } from './engine/notionBundleImporter';
+import {
+  buildPublishedSnapshot,
+  fetchPublishedPortfolio,
+  loadLastPublishedMeta,
+  loadPortfolioSettings,
+  publishPortfolioSnapshot,
+  savePortfolioSettings,
+  unpublishPortfolioSnapshot,
+} from './engine/portfolioPublisher';
 import {
   buildAiStudioPath,
   buildGeneratorPath,
@@ -71,6 +84,10 @@ import type {
   WorkspaceStoreState,
 } from './types/phase3';
 import type {
+  PortfolioSiteSettings,
+  PublishedPortfolioRecord,
+} from './types/portfolio';
+import type {
   BrandConfig,
   Project,
   ProjectBrief,
@@ -94,6 +111,16 @@ function getSystemTheme(): 'light' | 'dark' {
 }
 
 export default function App() {
+  const {
+    user,
+    profile,
+    authReady,
+    signingIn,
+    authError,
+    signInWithGoogle,
+    logout,
+    clearAuthError,
+  } = useAuth();
   const [projects, setProjects] = useState<Project[]>(() => loadProjects());
   const [workspace, setWorkspace] = useState<WorkspaceStoreState>(() => loadWorkspaceStore());
   const [preferences, setPreferences] = useState<DesignOsPreferences>(() => loadPreferences());
@@ -104,6 +131,21 @@ export default function App() {
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [importModalOpen, setImportModalOpen] = useState(false);
   const autoImportStartedRef = useRef(false);
+
+  // Public portfolio publishing state
+  const [portfolioSettings, setPortfolioSettings] = useState<PortfolioSiteSettings>(() =>
+    loadPortfolioSettings(loadPreferences())
+  );
+  const [publishedRecord, setPublishedRecord] = useState<PublishedPortfolioRecord | null>(null);
+  const [loadingPublished, setLoadingPublished] = useState(true);
+  const [publishModalOpen, setPublishModalOpen] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [unpublishing, setUnpublishing] = useState(false);
+  const [previewMode, setPreviewMode] = useState<'draft' | 'live' | null>(null);
+  const [authScreenRequested, setAuthScreenRequested] = useState(
+    () => typeof window !== 'undefined' && window.location.pathname.replace(/\/+$/, '') === '/login'
+  );
+  const [lastPublishedMeta, setLastPublishedMeta] = useState(() => loadLastPublishedMeta());
 
   // Pending generation job state (commits atomically only on completion)
   const [pendingJob, setPendingJob] = useState<{
@@ -153,13 +195,59 @@ export default function App() {
   // Listen to browser back/forward navigation
   useEffect(() => {
     const onPop = () => {
+      const cleaned = window.location.pathname.replace(/\/+$/, '') || '/';
+      setAuthScreenRequested(cleaned === '/login');
+      if (cleaned === '/portfolio') {
+        setPreviewMode('live');
+      } else {
+        setPreviewMode(null);
+      }
       setRoute(parseLocationPath(window.location.pathname));
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
+  // Load the live published portfolio snapshot once on startup
+  useEffect(() => {
+    let active = true;
+    fetchPublishedPortfolio()
+      .then((rec) => {
+        if (!active) return;
+        setPublishedRecord(rec);
+        if (rec) {
+          setLastPublishedMeta({
+            version: rec.version,
+            contentHash: rec.contentHash,
+            publishedAtIso: rec.publishedAtIso,
+          });
+        }
+      })
+      .finally(() => {
+        if (active) setLoadingPublished(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Keep authScreenRequested cleared once signed in and leave /login cleanly
+  useEffect(() => {
+    if (user && authScreenRequested) {
+      setAuthScreenRequested(false);
+      if (window.location.pathname.replace(/\/+$/, '') === '/login') {
+        window.history.replaceState({}, '', '/overview');
+        setRoute(parseLocationPath('/overview'));
+      }
+    }
+  }, [user, authScreenRequested]);
+
   const navigatePath = useCallback((path: string) => {
+    const cleaned = path.replace(/\/+$/, '') || '/';
+    setAuthScreenRequested(cleaned === '/login');
+    if (cleaned !== '/portfolio') {
+      setPreviewMode(null);
+    }
     if (window.location.pathname !== path) {
       window.history.pushState({}, '', path);
     }
@@ -183,6 +271,7 @@ export default function App() {
 
   // One-time automatic Phase 4 Notion bundle hydration (idempotent; preserves owner edits & existing Phase 3 records)
   useEffect(() => {
+    if (!user) return;
     if (autoImportStartedRef.current) return;
     if (workspace.importedCollectionIds.includes(PHASE_4_COLLECTION_ID)) return;
     autoImportStartedRef.current = true;
@@ -211,7 +300,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [workspace.importedCollectionIds]);
+  }, [user, workspace.importedCollectionIds]);
 
   const handleOpenPhase3Entity = useCallback(
     (entityType: Phase3EntityType, entityId: string) => {
@@ -1040,6 +1129,201 @@ export default function App() {
     route.dsSection === 'library' &&
     Boolean(route.libraryComponentId);
 
+  const authEmail = profile?.email || user?.email || undefined;
+  const authPhotoUrl = profile?.photoURL || user?.photoURL || undefined;
+  const isOwner =
+    profile?.role === 'owner' ||
+    Boolean(user?.emailVerified && user.email?.toLowerCase() === 'theshivammittal@gmail.com');
+
+  const draftSnapshot = useMemo(
+    () =>
+      buildPublishedSnapshot({
+        settings: portfolioSettings,
+        preferences,
+        authPhotoUrl,
+        workspace,
+        designSystems: projects,
+      }),
+    [portfolioSettings, preferences, authPhotoUrl, workspace, projects]
+  );
+
+  const effectivePublishedVersion = publishedRecord?.version ?? lastPublishedMeta?.version ?? 0;
+  const effectivePublishedHash = publishedRecord?.contentHash ?? lastPublishedMeta?.contentHash ?? '';
+  const effectivePublishedAtIso = publishedRecord?.publishedAtIso ?? lastPublishedMeta?.publishedAtIso ?? null;
+  const isPublished = Boolean(publishedRecord);
+  const hasUnpublishedChanges = isPublished && draftSnapshot.contentHash !== effectivePublishedHash;
+
+  const handleUpdatePortfolioSettings = (next: PortfolioSiteSettings) => {
+    setPortfolioSettings(next);
+    savePortfolioSettings(next);
+  };
+
+  const handlePublish = async () => {
+    if (!user || !isOwner) {
+      pushToast('error', 'Only the verified workspace owner can publish the portfolio.');
+      return;
+    }
+    setPublishing(true);
+    try {
+      const saved = await publishPortfolioSnapshot({
+        ownerUid: user.uid,
+        previousVersion: effectivePublishedVersion,
+        settings: portfolioSettings,
+        preferences,
+        authPhotoUrl,
+        workspace,
+        designSystems: projects,
+      });
+      setPublishedRecord(saved);
+      setLastPublishedMeta({
+        version: saved.version,
+        contentHash: saved.contentHash,
+        publishedAtIso: saved.publishedAtIso,
+      });
+      pushToast('success', `Portfolio published live (v${saved.version}).`);
+      if (previewMode === 'draft') {
+        setPreviewMode('live');
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to publish portfolio.';
+      pushToast('error', msg);
+    } finally {
+      setPublishing(false);
+    }
+  };
+
+  const handleUnpublish = async () => {
+    if (!user || !isOwner) return;
+    setUnpublishing(true);
+    try {
+      await unpublishPortfolioSnapshot();
+      setPublishedRecord(null);
+      setLastPublishedMeta(null);
+      pushToast('info', 'Portfolio unpublished. Your workspace remains safe.');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to unpublish portfolio.';
+      pushToast('error', msg);
+    } finally {
+      setUnpublishing(false);
+    }
+  };
+
+  const handleSignOut = () => {
+    setPreviewMode(null);
+    setPublishModalOpen(false);
+    void logout().then(() => {
+      navigatePath('/');
+    });
+  };
+
+  const handleToggleTheme = () => {
+    updatePreferences({ appearance: resolvedTheme === 'light' ? 'dark' : 'light' });
+  };
+
+  const draftPreviewRecord: PublishedPortfolioRecord = useMemo(
+    () => ({
+      id: 'live',
+      version: Math.max(1, effectivePublishedVersion + 1),
+      ownerUid: user?.uid ?? '',
+      ownerName: draftSnapshot.payload.profile.displayName,
+      ownerRole: draftSnapshot.payload.profile.role,
+      headline: draftSnapshot.payload.profile.headline,
+      accent: preferences.accent,
+      defaultTheme: preferences.appearance,
+      contentHash: draftSnapshot.contentHash,
+      payload: draftSnapshot.payload,
+      publishedAtIso: new Date().toISOString(),
+    }),
+    [effectivePublishedVersion, user?.uid, draftSnapshot, preferences.accent, preferences.appearance]
+  );
+
+  // Brief startup loader while Firebase checks auth state
+  if (!authReady) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-[var(--shell-bg)] text-[var(--shell-text-secondary)]">
+        <AppIcon name="progress_activity" size={24} className="animate-spin text-[var(--shell-text)]" />
+        <p className="text-xs font-medium">Loading…</p>
+      </div>
+    );
+  }
+
+  // Signed-out visitors: show Login page on /login, or the Live Public Portfolio Website on / (and future custom domain!)
+  if (!user) {
+    if (authScreenRequested) {
+      return (
+        <>
+          <LoginView
+            resolvedTheme={resolvedTheme}
+            signingIn={signingIn}
+            error={authError}
+            onToggleTheme={handleToggleTheme}
+            onSignIn={() => {
+              void signInWithGoogle();
+            }}
+            onDismissError={clearAuthError}
+            onBackToPortfolio={() => navigatePath('/')}
+          />
+          <ToastBar
+            toasts={toasts}
+            onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}
+          />
+        </>
+      );
+    }
+
+    return (
+      <>
+        <PublicPortfolioView
+          record={publishedRecord}
+          loading={loadingPublished}
+          resolvedTheme={resolvedTheme}
+          isSignedIn={false}
+          onToggleTheme={handleToggleTheme}
+          onOwnerLogin={() => navigatePath('/login')}
+          onToast={pushToast}
+        />
+        <ToastBar
+          toasts={toasts}
+          onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}
+        />
+      </>
+    );
+  }
+
+  // Signed-in owner previewing Draft or Live public portfolio website
+  if (previewMode !== null) {
+    return (
+      <>
+        <PublicPortfolioView
+          record={previewMode === 'draft' ? draftPreviewRecord : publishedRecord}
+          loading={previewMode === 'live' && loadingPublished}
+          resolvedTheme={resolvedTheme}
+          isOwnerPreview
+          isDraftPreview={previewMode === 'draft'}
+          isSignedIn
+          hasUnpublishedChanges={hasUnpublishedChanges}
+          publishing={publishing}
+          onToggleTheme={handleToggleTheme}
+          onOwnerLogin={() => setPreviewMode(null)}
+          onBackToStudio={() => {
+            setPreviewMode(null);
+            if (window.location.pathname === '/portfolio') {
+              navigatePath('/overview');
+            }
+          }}
+          onPublishNow={() => {
+            void handlePublish();
+          }}
+          onToast={pushToast}
+        />
+        <ToastBar
+          toasts={toasts}
+          onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}
+        />
+      </>
+    );
+  }
+
   return (
     <>
       <DesignOsShell
@@ -1049,6 +1333,14 @@ export default function App() {
         resolvedTheme={resolvedTheme}
         projects={projects}
         workspace={workspace}
+        authEmail={authEmail}
+        authPhotoUrl={authPhotoUrl}
+        canPublish={isOwner}
+        isPublished={isPublished}
+        hasUnpublishedChanges={hasUnpublishedChanges}
+        onOpenPublish={() => setPublishModalOpen(true)}
+        onViewPortfolio={() => setPreviewMode(isPublished ? 'live' : 'draft')}
+        onSignOut={handleSignOut}
         onNavigateModule={handleNavigateModule}
         onOpenLibraryItem={(componentId) => navigatePath(buildLibraryPath('components', componentId))}
         onOpenGeneratorProject={(projectId) => navigatePath(buildGeneratorPath('workspace', projectId))}
@@ -1345,6 +1637,8 @@ export default function App() {
             projects={projects}
             favorites={favorites}
             workspace={workspace}
+            authEmail={authEmail}
+            onSignOut={handleSignOut}
             onUpdatePreferences={updatePreferences}
             onImportBackup={handleImportBackup}
             onOpenImportModal={() => setImportModalOpen(true)}
@@ -1361,6 +1655,38 @@ export default function App() {
         workspace={workspace}
         onClose={() => setImportModalOpen(false)}
         onApply={(next) => persistWorkspace(next)}
+        onToast={pushToast}
+      />
+
+      <PublishModal
+        open={publishModalOpen}
+        settings={portfolioSettings}
+        preferences={preferences}
+        authPhotoUrl={authPhotoUrl}
+        workspace={workspace}
+        designSystems={projects}
+        isPublished={isPublished}
+        publishedVersion={effectivePublishedVersion}
+        publishedAtIso={effectivePublishedAtIso}
+        hasUnpublishedChanges={hasUnpublishedChanges}
+        publishing={publishing}
+        unpublishing={unpublishing}
+        onClose={() => setPublishModalOpen(false)}
+        onUpdateSettings={handleUpdatePortfolioSettings}
+        onPublish={() => {
+          void handlePublish();
+        }}
+        onUnpublish={() => {
+          void handleUnpublish();
+        }}
+        onPreviewDraft={() => {
+          setPublishModalOpen(false);
+          setPreviewMode('draft');
+        }}
+        onViewLive={() => {
+          setPublishModalOpen(false);
+          setPreviewMode('live');
+        }}
         onToast={pushToast}
       />
 

@@ -23,6 +23,8 @@ interface SettingsViewProps {
   projects: Project[];
   favorites: string[];
   workspace?: WorkspaceStoreState;
+  authEmail?: string;
+  onSignOut?: () => void;
   onUpdatePreferences: (patch: Partial<DesignOsPreferences>) => void;
   onImportBackup: (payload: DesignOsBackupPayload) => void;
   onOpenImportModal?: () => void;
@@ -41,6 +43,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   projects,
   favorites,
   workspace,
+  authEmail,
+  onSignOut,
   onUpdatePreferences,
   onImportBackup,
   onOpenImportModal,
@@ -143,8 +147,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         description="Configure appearance, accent token, layout preferences, profile, PNG export defaults, and local data backup."
       />
 
-      <StatusNotice tone="warning" title="Development status · Local browser storage & privacy limitations">
-        This workspace currently runs in local demo mode. Projects, preferences, profile photo, and favorites are stored only in this browser via localStorage—there is no cloud sync, user authentication, or employer read-only protection active yet. Avoid storing confidential client data here, and export a JSON backup before clearing browser storage.
+      <StatusNotice tone="warning" title="Storage status · Google Sign-In active · Local workspace data">
+        Sign-in and your account profile are managed with Firebase Authentication and owner-scoped Firestore rules. Workspace content—including projects, design systems, knowledge entries, preferences, profile photo, and favorites—is still stored only in this browser via localStorage. Export a JSON backup before clearing browser storage.
       </StatusNotice>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -271,11 +275,25 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
         {/* Profile & Storage */}
         <section className="rounded-xl border border-[var(--shell-border)] bg-[var(--shell-surface)] p-5 space-y-5">
-          <div className="pb-3 border-b border-[var(--shell-border)]">
-            <h2 className="text-sm font-semibold text-[var(--shell-text)]">Profile & Local Storage</h2>
-            <p className="text-xs text-[var(--shell-text-muted)] mt-0.5">
-              Local prototype metadata (no remote authentication account connected).
-            </p>
+          <div className="pb-3 border-b border-[var(--shell-border)] flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-semibold text-[var(--shell-text)]">Profile & Local Storage</h2>
+              <p className="text-xs text-[var(--shell-text-muted)] mt-0.5">
+                {authEmail
+                  ? `Signed in with Google as ${authEmail}.`
+                  : 'Local profile preferences stored in this browser.'}
+              </p>
+            </div>
+            {onSignOut && (
+              <button
+                type="button"
+                onClick={onSignOut}
+                className="shell-focus h-8 px-3 inline-flex items-center gap-1.5 text-xs font-medium rounded-md border border-[var(--shell-border-strong)] bg-[var(--shell-surface)] text-[var(--shell-text)] hover:bg-[var(--shell-surface-subtle)] shrink-0 cursor-pointer"
+              >
+                <AppIcon name="logout" size={16} />
+                Sign out
+              </button>
+            )}
           </div>
 
           {/* Profile photo upload/remove */}
