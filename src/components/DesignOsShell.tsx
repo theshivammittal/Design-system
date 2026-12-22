@@ -342,19 +342,17 @@ export const DesignOsShell: React.FC<DesignOsShellProps> = ({
                 Design OS
               </span>
             </button>
-          ) : (
+          ) : null}
+
+          {!isDrawer && (
             <button
               type="button"
-              onClick={() => onNavigateModule('overview')}
-              title="Design OS"
-              aria-label="Design OS — Go to Overview"
-              className="shell-focus mx-auto w-7 h-7 rounded-md flex items-center justify-center text-xs font-semibold cursor-pointer"
-              style={{
-                backgroundColor: 'var(--shell-accent)',
-                color: 'var(--shell-accent-fg)',
-              }}
+              onClick={onToggleSidebar}
+              aria-label={isCompact ? 'Expand sidebar' : 'Collapse sidebar'}
+              title={isCompact ? 'Expand sidebar' : 'Collapse sidebar'}
+              className={`shell-focus w-8 h-8 shrink-0 inline-flex items-center justify-center rounded-md text-[var(--shell-text-secondary)] hover:bg-[var(--shell-sidebar-hover)] cursor-pointer ${isCompact ? 'mx-auto' : ''}`}
             >
-              D
+              <AppIcon name={isCompact ? 'panel_left_open' : 'panel_left_close'} size={20} />
             </button>
           )}
 
@@ -382,35 +380,18 @@ export const DesignOsShell: React.FC<DesignOsShellProps> = ({
           {renderGroup('Management', managementItems)}
         </nav>
 
-        {/* Bottom collapse control (desktop only) */}
-        {!isDrawer && (
-          <div className="p-2 border-t border-[var(--shell-sidebar-border)] shrink-0">
-            <button
-              type="button"
-              onClick={onToggleSidebar}
-              aria-label={isCompact ? 'Expand sidebar' : 'Collapse sidebar'}
-              title={isCompact ? 'Expand sidebar' : 'Collapse sidebar'}
-              className={`shell-focus w-full h-8 rounded-md flex items-center text-xs text-[var(--shell-text-muted)] hover:text-[var(--shell-text)] hover:bg-[var(--shell-sidebar-hover)] transition-colors cursor-pointer ${
-                isCompact ? 'justify-center px-0' : 'gap-2.5 px-2.5'
-              }`}
-            >
-              <AppIcon name={isCompact ? 'panel_left_open' : 'panel_left_close'} size={20} />
-              {!isCompact && <span className="whitespace-nowrap truncate">Collapse</span>}
-            </button>
-          </div>
-        )}
       </div>
     );
   };
 
   return (
     <div
-      className="min-h-screen flex bg-[var(--shell-bg)] text-[var(--shell-text)]"
+      className="h-dvh overflow-hidden flex bg-[var(--shell-bg)] text-[var(--shell-text)]"
       data-density={preferences.density}
     >
       {/* Desktop persistent sidebar */}
       <aside
-        className="hidden lg:block sticky top-0 h-screen shrink-0 transition-[width] duration-200 ease-out"
+        className="hidden lg:block h-full shrink-0 transition-[width] duration-200 ease-out"
         style={{
           width: collapsed ? 'var(--os-sidebar-w-collapsed)' : 'var(--os-sidebar-w)',
         }}
@@ -440,10 +421,10 @@ export const DesignOsShell: React.FC<DesignOsShellProps> = ({
       )}
 
       {/* Main Content Column */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 h-full overflow-y-auto" data-scroll-root>
         {/* Global slim sticky header */}
         <header
-          className="sticky top-0 z-30 px-4 md:px-6 flex items-center justify-between gap-3 border-b border-[var(--shell-border)] bg-[var(--shell-surface)]/95 backdrop-blur-sm"
+          className="sticky top-0 z-30 shrink-0 px-4 md:px-6 flex items-center justify-between gap-3 border-b border-[var(--shell-border)] bg-[var(--shell-surface)]/95 backdrop-blur-sm"
           style={{ height: 'var(--os-header-h)' }}
         >
           {/* Left: Mobile toggle + Breadcrumb */}
@@ -730,29 +711,20 @@ export const DesignOsShell: React.FC<DesignOsShellProps> = ({
                 aria-expanded={accountMenuOpen}
                 onClick={() => setAccountMenuOpen((v) => !v)}
                 title={`${preferences.ownerName} — ${preferences.ownerRole}`}
-                className="shell-focus h-8 pl-1 pr-2 rounded-full border border-[var(--shell-border)] hover:border-[var(--shell-border-strong)] bg-[var(--shell-surface)] hover:bg-[var(--shell-surface-subtle)] inline-flex items-center gap-2 transition-colors cursor-pointer"
+                className="shell-focus w-8 h-8 rounded-full hover:opacity-85 inline-flex items-center justify-center transition-opacity cursor-pointer"
               >
                 {resolvedAvatarUrl ? (
                   <img
                     src={resolvedAvatarUrl}
                     alt={preferences.ownerName}
                     referrerPolicy="no-referrer"
-                    className="w-6 h-6 rounded-full object-cover shrink-0 border border-[var(--shell-border)]"
+                    className="w-8 h-8 rounded-full object-cover"
                   />
                 ) : (
-                  <span className="w-6 h-6 rounded-full bg-[var(--shell-accent)] text-[var(--shell-accent-fg)] text-[10px] font-semibold inline-flex items-center justify-center shrink-0">
+                  <span className="w-8 h-8 rounded-full bg-[var(--shell-accent)] text-[var(--shell-accent-fg)] text-[11px] font-semibold inline-flex items-center justify-center shrink-0">
                     {ownerInitials}
                   </span>
                 )}
-                <span className="hidden md:flex flex-col items-start leading-none max-w-[132px]">
-                  <span className="text-[12px] font-medium text-[var(--shell-text)] truncate w-full text-left">
-                    {preferences.ownerName}
-                  </span>
-                  <span className="text-[10px] text-[var(--shell-text-muted)] truncate w-full text-left mt-0.5">
-                    {preferences.ownerRole}
-                  </span>
-                </span>
-                <AppIcon name="expand_more" size={16} className="hidden md:inline-flex text-[var(--shell-text-muted)]" />
               </button>
 
               {accountMenuOpen && (
@@ -848,7 +820,7 @@ export const DesignOsShell: React.FC<DesignOsShellProps> = ({
         </header>
 
         {/* Page Body (standardized 24-32px padding) */}
-        <main className="flex-1 w-full max-w-[1360px] mx-auto p-6 lg:p-8 min-w-0">
+        <main className="flex-1 shrink-0 w-full max-w-[1360px] mx-auto p-6 lg:p-8 min-w-0">
           {children}
         </main>
       </div>

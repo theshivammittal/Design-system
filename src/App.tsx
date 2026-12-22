@@ -252,7 +252,7 @@ export default function App() {
       window.history.pushState({}, '', path);
     }
     setRoute(parseLocationPath(path));
-    window.scrollTo({ top: 0 });
+    document.querySelector("[data-scroll-root]")?.scrollTo({ top: 0 });
   }, []);
 
   const persistProjects = (next: Project[]) => {
