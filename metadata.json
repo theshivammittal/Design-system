@@ -1,6 +1,6 @@
 {
-  "name": "Universal Smart Design System",
-  "description": "A platform-aware design system generator with OKLCH color engineering, deterministic component scoping, interactive component workbench, accessibility audits, versioning, and token exports.",
+  "name": "Shivam Mittal — Interactive Portfolio",
+  "description": "Shivam Mittal's interactive product design portfolio. Design. Systems. AI. Technology. Explore projects, design guidelines, and design system tools.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
