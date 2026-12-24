@@ -125,7 +125,7 @@ export const PublicPortfolioView: React.FC<PublicPortfolioViewProps> = ({
                 Portfolio coming soon
               </h1>
               <p className="text-sm text-[var(--shell-text-secondary)] leading-relaxed">
-                This site is currently being curated. Once published from Design OS, selected case studies, design systems, and experiments will appear here automatically.
+                This site is currently being curated. Once published from the portfolio workspace, selected case studies, design systems, and experiments will appear here automatically.
               </p>
             </div>
             <div className="pt-2">
