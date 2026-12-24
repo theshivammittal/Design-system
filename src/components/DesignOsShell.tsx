@@ -336,11 +336,9 @@ export const DesignOsShell: React.FC<DesignOsShellProps> = ({
                 }}
                 aria-hidden="true"
               >
-                D
+                SM
               </span>
-              <span className="text-[14px] font-semibold tracking-tight text-[var(--shell-text)] whitespace-nowrap truncate">
-                Design OS
-              </span>
+              <span className="min-w-0 text-left"><span className="block text-[14px] font-semibold tracking-tight text-[var(--shell-text)] truncate">Shivam Mittal</span><span className="block text-[11px] text-[var(--shell-text-secondary)] truncate">Interactive Portfolio</span></span>
             </button>
           ) : null}
 
