@@ -36,10 +36,10 @@ export const LoginView: React.FC<LoginViewProps> = ({
             }}
             aria-hidden="true"
           >
-            D
+            SM
           </span>
           <span className="text-[14px] font-semibold tracking-tight text-[var(--shell-text)] whitespace-nowrap">
-            Design OS
+            Shivam Mittal — Interactive Portfolio
           </span>
         </div>
 
@@ -122,7 +122,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
             <div className="space-y-6 max-w-sm w-full mx-auto">
               <div className="space-y-1.5">
                 <h2 className="text-xl font-semibold tracking-tight text-[var(--shell-text)]">
-                  Sign in to Design OS
+                  Sign in to Shivam Mittal — Interactive Portfolio
                 </h2>
                 <p className="text-xs text-[var(--shell-text-secondary)] leading-relaxed">
                   Continue with your verified Google account. Your existing local workspace records remain preserved in this browser.
@@ -178,7 +178,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                 <div className="flex items-start gap-2">
                   <AppIcon name="info" size={16} className="shrink-0 mt-0.5" />
                   <p>
-                    Design OS content currently persists in this browser&apos;s local storage; export a JSON backup in Settings before clearing browser data.
+                    Shivam Mittal — Interactive Portfolio content currently persists in this browser&apos;s local storage; export a JSON backup in Settings before clearing browser data.
                   </p>
                 </div>
               </div>
